@@ -200,6 +200,15 @@ def test_core_components():
         mm = MPRISManager()
         report("MPRISManager Instantiation", mm is not None, "D-Bus MPRIS client initialized")
 
+        from transitions import PlayerTransitions
+        from gi.repository import Gtk
+        motion = PlayerTransitions(Gtk.Box())
+        finished = []
+        # An unmapped window has no frame clock and must never wait for an animation.
+        for opened in (True, False):
+            motion.reveal_drawer(opened, 206, lambda: finished.append(motion.drawer_progress))
+        report("Queue reveal without a frame clock", finished == [1, 0] and not motion.moving)
+
         from visualizer import VisualizerWidget
         vw = VisualizerWidget()
         report("VisualizerWidget Instantiation", vw is not None, "Animated equalizer bars ready")

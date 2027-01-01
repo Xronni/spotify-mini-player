@@ -18,6 +18,7 @@ from gi.repository import Gtk, Adw, Gdk, GdkX11, GdkPixbuf, GLib, Pango, Gio
 
 from mpris_manager import MPRISManager
 from visualizer import VisualizerWidget
+from transitions import PlayerTransitions
 from queue_manager import QueueManager, is_valid_name, is_local_key
 import i18n
 from i18n import t
@@ -595,7 +596,8 @@ class SpotifyMiniWindow(Gtk.Window):
 
         self.stack = Gtk.Stack()
         self.stack.set_transition_type(Gtk.StackTransitionType.CROSSFADE)
-        self.handle.set_child(self.stack)
+        self.motion = PlayerTransitions(self.stack)
+        self.handle.set_child(self.motion)
 
         # 1. Player Card (Vertical Box)
         self.player_card = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
@@ -893,9 +895,11 @@ class SpotifyMiniWindow(Gtk.Window):
         # 3. Queue Drawer (Дропбокс очереди с анимацией раскрытия вниз)
         # =========================================================================
         self.queue_revealer = Gtk.Revealer()
+        # Allocate the panel once; PlayerTransitions clips it on the frame clock.
+        # NONE would reserve the child's full height even when collapsed.
         self.queue_revealer.set_transition_type(Gtk.RevealerTransitionType.SLIDE_DOWN)
-        self.queue_revealer.set_transition_duration(180)
-        self.queue_revealer.connect("notify::child-revealed", self._on_revealer_revealed_changed)
+        self.queue_revealer.set_transition_duration(0)
+        self._compact_height = 0
 
         queue_panel = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
         queue_panel.add_css_class("queue-panel")
@@ -1009,6 +1013,8 @@ class SpotifyMiniWindow(Gtk.Window):
         return picker
 
     def _toggle_theme_picker(self, button=None):
+        if self.motion.moving:
+            self.motion.finish()
         if self.center_stack.get_visible_child_name() == "themes":
             self._close_theme_picker()
         else:
@@ -1022,6 +1028,8 @@ class SpotifyMiniWindow(Gtk.Window):
         self.theme_btn.remove_css_class("picker-active")
 
     def _on_theme_selected(self, name):
+        if name != self.theme_name and name in self.theme_swatches:
+            self.motion.reveal_theme(self.theme_swatches[name])
         if self.theme_mgr.set_theme(name):
             self.theme_name = name
             self._save_config()
@@ -1092,10 +1100,10 @@ class SpotifyMiniWindow(Gtk.Window):
         GLib.timeout_add(4000, self._on_periodic_queue_check)
 
     def _on_periodic_queue_check(self):
-        if self._is_navigating():
+        if self.motion.moving or self._is_navigating():
             return True
         if self.mpris.is_available:
-            self.queue_mgr.check_for_updates()
+            self._check_queue_updates()
         return True
 
     def _sync_initial_volume(self):
@@ -1159,10 +1167,6 @@ class SpotifyMiniWindow(Gtk.Window):
         self._update_volume_icon(new_vol)
         return False
 
-    def _on_revealer_revealed_changed(self, revealer, param):
-        if not revealer.get_child_revealed() and not self.is_queue_open:
-            self.set_default_size(520, 185)
-
     def _on_queue_scrolled(self, adj):
         if getattr(self, "_ignore_scroll_event", False):
             return
@@ -1175,17 +1179,21 @@ class SpotifyMiniWindow(Gtk.Window):
         start = adj.get_value()
         if abs(target_y - start) < 1.0:
             return
-        self._scroll_anim = {"start": start, "target": target_y, "t0": time.time(), "dur": duration}
+        if not self.get_settings().props.gtk_enable_animations:
+            adj.set_value(target_y)
+            return
+        self._scroll_anim = {"start": start, "target": target_y, "t0": GLib.get_monotonic_time(), "dur": duration}
         if not getattr(self, "_scroll_anim_id", None):
-            self._scroll_anim_id = GLib.timeout_add(16, self._scroll_anim_step)
+            self._scroll_anim_id = self.queue_scroll.add_tick_callback(self._scroll_anim_step)
 
-    def _scroll_anim_step(self):
+    def _scroll_anim_step(self, widget, clock):
         anim = getattr(self, "_scroll_anim", None)
         adj = self.queue_scroll.get_vadjustment() if getattr(self, "queue_scroll", None) else None
         if not anim or not adj:
             self._scroll_anim_id = None
             return False
-        p = min(1.0, (time.time() - anim["t0"]) / anim["dur"])
+        elapsed = max(0, clock.get_frame_time() - anim["t0"]) / 1_000_000
+        p = min(1.0, elapsed / anim["dur"])
         ease = 1.0 - (1.0 - p) ** 3
         self._ignore_scroll_event = True
         try:
@@ -1198,82 +1206,80 @@ class SpotifyMiniWindow(Gtk.Window):
             return False
         return True
 
-    def _scroll_to_current_track(self, animate=False, _retry=0):
-        if not hasattr(self, "queue_scroll") or not self.queue_scroll:
+    def _center_after_layout(self, animate=False):
+        """Coalesce centering requests; use actual row bounds, never a timer estimate."""
+        if not self.is_queue_open:
+            return
+        if getattr(self, "_center_tick", None):
+            self.queue_scroll.remove_tick_callback(self._center_tick)
+
+        def center(widget, clock):
+            if self.is_queue_open and not self._user_scrolled_queue:
+                row = getattr(self, "curr_row", None)
+                if row is not None:
+                    ok, rect = row.compute_bounds(self.queue_list_box)
+                    adj = widget.get_vadjustment()
+                    if not ok or row.get_height() <= 0 or adj.get_page_size() <= 0:
+                        return True
+                    target = rect.get_y() + (rect.get_height() - adj.get_page_size()) / 2
+                    target = max(0, min(target, adj.get_upper() - adj.get_page_size()))
+                    if animate and self.get_settings().props.gtk_enable_animations:
+                        self._animate_queue_scroll(target)
+                    elif not getattr(self, "_scroll_anim_id", None):
+                        self._ignore_scroll_event = True
+                        try:
+                            adj.set_value(target)
+                        finally:
+                            self._ignore_scroll_event = False
+            self._center_tick = None
             return False
-        adj = self.queue_scroll.get_vadjustment()
-        if not adj:
-            return False
 
-        viewport_h = adj.get_page_size()
-        if viewport_h <= 10.0:
-            viewport_h = 190.0
-
-        target_y = None
-        if hasattr(self, "curr_row") and self.curr_row and hasattr(self, "queue_list_box") and self.queue_list_box:
-            try:
-                ok, rect = self.curr_row.compute_bounds(self.queue_list_box)
-                # A freshly rebuilt row reports y < 0 until GTK has allocated it
-                if ok and rect.size.height > 0 and rect.origin.y >= 0:
-                    row_center = rect.origin.y + (rect.size.height / 2.0)
-                    target_y = row_center - (viewport_h / 2.0)
-            except Exception:
-                target_y = None
-
-        if target_y is None and animate and _retry < 30:
-            # Wait for the layout instead of scrolling to an estimated position
-            GLib.timeout_add(50, lambda: self._scroll_to_current_track(animate=True, _retry=_retry + 1))
-            return False
-
-        if target_y is None:
-            is_loop = getattr(self.mpris, "loop_status", "Playlist") != "None"
-            past_tracks = self.queue_mgr.get_past_tracks(limit=40, loop=is_loop)
-            cur_top = (26.0 + len(past_tracks) * 36.0) if past_tracks else 0.0
-            cur_h = 42.0
-            target_y = cur_top + (cur_h / 2.0) - (viewport_h / 2.0)
-
-        upper = adj.get_upper()
-        if upper > viewport_h:
-            max_scroll = upper - viewport_h
-            final_y = max(0.0, min(target_y, max_scroll))
-        else:
-            final_y = max(0.0, target_y)
-
-        if animate:
-            self._animate_queue_scroll(final_y)
-            return False
-        if getattr(self, "_scroll_anim_id", None):
-            return False  # a smooth scroll is in progress; it already heads to the current track
-        self._ignore_scroll_event = True
-        try:
-            adj.set_value(final_y)
-        finally:
-            self._ignore_scroll_event = False
-        return False
+        self._center_tick = self.queue_scroll.add_tick_callback(center)
 
     def _toggle_queue(self, button=None):
-        self.is_queue_open = not self.queue_revealer.get_reveal_child()
+        self.is_queue_open = not self.is_queue_open
         if self.is_queue_open:
             self._user_scrolled_queue = False
             self.queue_btn.add_css_class("queue-active")
             self._cancel_hide_timer()
             self._cancel_fade()
             self.set_opacity(1.0)
-            self.queue_mgr.check_for_updates()
-            self._rebuild_queue_ui(order_changed=False)
-            self.queue_revealer.set_reveal_child(True)
-            GLib.idle_add(self._scroll_to_current_track)
-            GLib.timeout_add(60, self._scroll_to_current_track)
-            GLib.timeout_add(180, self._scroll_to_current_track)
-            GLib.timeout_add(320, self._scroll_to_current_track)
-            if not self.is_pinned and not self.is_hovered:
-                self._schedule_hide(4500)
+            if not self.queue_revealer.get_reveal_child():
+                self._compact_height = self.motion.measure(Gtk.Orientation.VERTICAL, self.motion.get_width())[0]
+                self.queue_revealer.set_reveal_child(True)
+            self._center_after_layout()
         else:
+            if getattr(self, "_scroll_anim_id", None):
+                self.queue_scroll.remove_tick_callback(self._scroll_anim_id)
+                self._scroll_anim_id = self._scroll_anim = None
             self.hide_queue_loading()
             self.queue_btn.remove_css_class("queue-active")
+        self.queue_revealer.set_can_target(False)
+        self.motion.reveal_drawer(self.is_queue_open, self._compact_height, self._drawer_finished)
+        if not self.is_pinned and not self.is_hovered:
+            self._schedule_hide(4500 if self.is_queue_open else 3500)
+
+    def _drawer_finished(self):
+        self.queue_revealer.set_can_target(True)
+        if self.is_queue_open:
+            # The list is already populated by QueueManager notifications. Check for
+            # external changes after the reveal instead of rebuilding on every click.
+            GLib.idle_add(self._check_open_queue)
+        else:
             self.queue_revealer.set_reveal_child(False)
-            if not self.is_pinned and not self.is_hovered:
-                self._schedule_hide(3500)
+            self.set_default_size(520, 185)
+
+    def _check_open_queue(self):
+        if self.is_queue_open and self.get_mapped() and not self.motion.moving and not self._is_navigating():
+            self._check_queue_updates()
+        return False
+
+    def _check_queue_updates(self):
+        # A playlist rename alone doesn't emit a track-list change.
+        old_name = self.queue_mgr.context_name
+        self.queue_mgr.check_for_updates()
+        if self.queue_mgr.context_name != old_name:
+            self._set_queue_header(self.queue_mgr.context_name)
 
     def _on_user_refresh_queue_clicked(self, *args):
         self.show_queue_loading(duration_ms=1500)
@@ -1290,7 +1296,6 @@ class SpotifyMiniWindow(Gtk.Window):
             except Exception as e:
                 print(f"Error during manual queue refresh: {e}")
             GLib.idle_add(lambda: self._rebuild_queue_ui(order_changed=True))
-            GLib.timeout_add(120, self._scroll_to_current_track)
 
         th = threading.Thread(target=_do_refresh, daemon=True)
         th.start()
@@ -1871,11 +1876,27 @@ class SpotifyMiniWindow(Gtk.Window):
 
     def _fire_rebuild(self):
         """Called by debounce timer — runs the actual rebuild with accumulated flags."""
+        if self.motion.moving:
+            return True  # Coalesce metadata arriving during a transition.
         self._rebuild_pending_id = None
         oc = getattr(self, "_rebuild_order_changed", False)
         self._rebuild_order_changed = False
         self._do_rebuild_queue_ui(order_changed=oc)
         return False
+
+    def _set_queue_header(self, ctx_name):
+        if ctx_name and is_valid_name(ctx_name):
+            clean = ctx_name.strip()
+            display_name = clean[:33] + "..." if len(clean) > 36 else clean
+            prefix = t("queue_prefix")
+            header_text = f"{prefix}{display_name}"
+            full_tooltip = f"{prefix}{clean}"
+        else:
+            header_text = t("queue_title")
+            full_tooltip = t("queue_title")
+
+        self.queue_header_label.set_text(header_text)
+        self.queue_header_label.set_tooltip_text(full_tooltip)
 
     def _queue_icon(self, name):
         return Gtk.Image.new_from_icon_name(self._icon_name(name))
@@ -1899,9 +1920,6 @@ class SpotifyMiniWindow(Gtk.Window):
         upcoming_tracks = self.queue_mgr.get_upcoming_tracks(limit=60, loop=is_loop)
         curr_track = self.queue_mgr.current_track or {}
         curr_uri = curr_track.get("uri") or self.mpris.track_uri or ""
-        last_uri = getattr(self, "_last_rebuilt_track_uri", None)
-        track_changed = bool(curr_uri and last_uri and curr_uri != last_uri)
-        self._last_rebuilt_track_uri = curr_uri
 
         # CRITICAL: Prioritize curr_track metadata so rapid skipping updates title immediately
         curr_title = curr_track.get("title")
@@ -1927,18 +1945,7 @@ class SpotifyMiniWindow(Gtk.Window):
             curr_artist = ""
 
         ctx_name = self.queue_mgr.get_context_name(current_album=self.mpris.album)
-        if ctx_name and is_valid_name(ctx_name):
-            clean = ctx_name.strip()
-            display_name = clean[:33] + "..." if len(clean) > 36 else clean
-            prefix = t("queue_prefix")
-            header_text = f"{prefix}{display_name}"
-            full_tooltip = f"{prefix}{clean}"
-        else:
-            header_text = t("queue_title")
-            full_tooltip = t("queue_title")
-
-        self.queue_header_label.set_text(header_text)
-        self.queue_header_label.set_tooltip_text(full_tooltip)
+        self._set_queue_header(ctx_name)
 
         # 1. Past Tracks - At the TOP
         if past_tracks:
@@ -2113,40 +2120,21 @@ class SpotifyMiniWindow(Gtk.Window):
 
                 self.queue_list_box.append(row)
 
-        # Center scroll on current track if appropriate, otherwise preserve user's scroll position
-        # NEVER disturb user scroll position if they are hovering or scrolled the queue
-        user_interacting = getattr(self, "is_queue_hovered", False) or getattr(self, "_user_scrolled_queue", False)
+        # A picked track wins over hover. Otherwise preserve any manual scrolling.
         force_center = getattr(self, "_force_queue_center", False)
         self._force_queue_center = False
-        if force_center:
-            # A track was picked in the queue: bring it to the centre even though the pointer is over the list
+        if force_center or not (self.is_queue_hovered or self._user_scrolled_queue):
             self._user_scrolled_queue = False
-            GLib.idle_add(lambda: self._scroll_to_current_track(animate=True))
-            GLib.timeout_add(60, lambda: self._scroll_to_current_track(animate=True))
-            GLib.timeout_add(160, lambda: self._scroll_to_current_track(animate=True))
-        should_center = not force_center and (
-            not user_interacting and (
-                order_changed or 
-                track_changed or 
-                not getattr(self, "_user_scrolled_queue", False)
-            )
-        )
-
-        if should_center:
-            self._user_scrolled_queue = False
-            GLib.idle_add(self._scroll_to_current_track)
-            GLib.timeout_add(50, self._scroll_to_current_track)
-            GLib.timeout_add(150, self._scroll_to_current_track)
-        else:
-            if vadj and saved_scroll_y > 0:
-                def _restore_scroll():
-                    self._ignore_scroll_event = True
-                    if vadj:
-                        vadj.set_value(saved_scroll_y)
+            self._center_after_layout(animate=force_center)
+        elif vadj and saved_scroll_y > 0:
+            def _restore_scroll():
+                self._ignore_scroll_event = True
+                try:
+                    vadj.set_value(saved_scroll_y)
+                finally:
                     self._ignore_scroll_event = False
-                    return False
-                GLib.idle_add(_restore_scroll)
-                GLib.timeout_add(50, _restore_scroll)
+                return False
+            GLib.idle_add(_restore_scroll)
 
         # Cleanly hide spinner when queue list rebuild finishes
         def _show_list_and_hide_spinner():
@@ -2155,7 +2143,7 @@ class SpotifyMiniWindow(Gtk.Window):
         GLib.idle_add(_show_list_and_hide_spinner)
 
     def _on_poll_window_state(self):
-        if time.time() < self._window_poll_pause_until:
+        if self.motion.moving or time.time() < self._window_poll_pause_until:
             return True
 
         surface = self.get_surface()
@@ -2197,12 +2185,6 @@ class SpotifyMiniWindow(Gtk.Window):
                     if was_pinned and not self.is_pinned:
                         self.set_pinned(True)
                     self.show_osd(force=True)
-                    self._user_scrolled_queue = False
-                    if self.is_queue_open:
-                        GLib.idle_add(self._scroll_to_current_track)
-                        GLib.timeout_add(60, self._scroll_to_current_track)
-                        GLib.timeout_add(180, self._scroll_to_current_track)
-                        GLib.timeout_add(320, self._scroll_to_current_track)
 
         # If mini player is minimized by window manager or system, unpin it
         surface = self.get_surface()
@@ -2277,7 +2259,6 @@ class SpotifyMiniWindow(Gtk.Window):
             if getattr(self, "is_queue_open", False):
                 self.show_queue_loading(duration_ms=1500)
             self._rebuild_queue_ui(order_changed=True)
-            self._scroll_to_current_track()
 
     def _on_mpris_options_changed(self, shuffle, loop_status):
         old_loop = getattr(self, "_last_loop_status", None)
@@ -2296,7 +2277,6 @@ class SpotifyMiniWindow(Gtk.Window):
                 if getattr(self, "is_queue_open", False):
                     self.show_queue_loading(duration_ms=1500)
                 self._rebuild_queue_ui(order_changed=True)
-                self._scroll_to_current_track()
                 return False
             GLib.idle_add(_refresh)
 
@@ -2423,7 +2403,7 @@ class SpotifyMiniWindow(Gtk.Window):
         return True
 
     def _on_fast_sync(self):
-        if not self.mpris.is_available or self.is_scrubbing or self._queue_nav is not None:
+        if self.motion.moving or not self.mpris.is_available or self.is_scrubbing or self._queue_nav is not None:
             return True
 
         fresh_us = self.mpris.get_fresh_position()
@@ -2528,10 +2508,7 @@ class SpotifyMiniWindow(Gtk.Window):
 
         if self.is_queue_open:
             self._user_scrolled_queue = False
-            GLib.idle_add(self._scroll_to_current_track)
-            GLib.timeout_add(60, self._scroll_to_current_track)
-            GLib.timeout_add(180, self._scroll_to_current_track)
-            GLib.timeout_add(320, self._scroll_to_current_track)
+            self._center_after_layout()
 
     def _schedule_hide(self, duration_ms):
         self._cancel_hide_timer()

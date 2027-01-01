@@ -584,3 +584,6 @@ scale.seek-bar:hover slider {
 .liquid-glass .launch-btn:hover { background-color: white; }
 .liquid-glass .play-btn:active,
 .liquid-glass .launch-btn:active { background-color: rgba(255,255,255,0.64); }
+
+/* The reveal already animates these states. Capture their target colours. */
+.in-transition button { transition: none; }
