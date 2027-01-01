@@ -9,18 +9,14 @@
 </p>
 
 <p align="center">
-  <img src="assets/demo.gif" width="984" alt="Coldplay — Yellow in Spotify’s built-in mini player on the left and Spotify Mini Player on the right, showing the queue and theme switcher">
-  <br>
-  <sub><a href="https://open.spotify.com/track/3AJwUDP919kvQ9QcozQPxg">Coldplay — Yellow</a> · Left: adapted Spotify screenshot · Right: GTK4 demo</sub>
-</p>
-
-<p align="center">
   <a href="https://boosty.to/xronni/single-payment/donation/809763/target?share=target_link"><img src="https://img.shields.io/badge/Boosty-Support%20Project-orange?style=flat&logo=boosty" alt="Support on Boosty"></a>
   <img src="https://img.shields.io/badge/Platform-Linux-FCC624?style=flat&logo=linux&logoColor=black" alt="Platform: Linux">
   <img src="https://img.shields.io/badge/GTK-4.0-blue?logo=gnome" alt="GTK 4.0">
   <img src="https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white" alt="Python 3.10+">
   <img src="https://img.shields.io/badge/License-MIT-green" alt="License: MIT">
 </p>
+
+![Coldplay — Yellow: Spotify’s built-in mini player on the left (adapted screenshot) and Spotify Mini Player on the right, showing the queue and theme switcher](assets/demo.gif)
 
 ---
 
