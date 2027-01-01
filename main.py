@@ -27,7 +27,7 @@ SPOTIFY_LOGO_PATH = "/usr/share/spotify/icons/spotify-linux-128.png"
 CONFIG_DIR = os.path.expanduser("~/.config/spotify-mini-player")
 CONFIG_FILE = os.path.join(CONFIG_DIR, "config.json")
 
-APP_VERSION = "1.2.7"
+APP_VERSION = "1.3.0"
 GITHUB_REPO_URL = "https://github.com/Xronni/spotify-mini-player"
 
 DEBUG_LOG_PATH = os.path.expanduser("~/.cache/spotify-mini-player/debug.log")
@@ -633,8 +633,8 @@ class SpotifyMiniWindow(Gtk.Window):
         self.center_stack.set_transition_type(Gtk.StackTransitionType.CROSSFADE)
         self.center_stack.set_transition_duration(150)
         self.center_stack.set_valign(Gtk.Align.CENTER)
-        self.center_stack.set_hhomogeneous(False)
-        self.center_stack.set_interpolate_size(True)
+        # Reserve the wider child so opening the five-swatch picker never shifts the window.
+        self.center_stack.set_hhomogeneous(True)
         self.center_stack.add_named(self.version_btn, "version")
         self.center_stack.add_named(self._build_theme_picker(), "themes")
         self.center_stack.set_visible_child_name("version")
@@ -676,7 +676,10 @@ class SpotifyMiniWindow(Gtk.Window):
         right_box.append(self.pin_btn)
 
         # Raise Spotify
-        self.raise_btn = Gtk.Button.new_from_icon_name("external-link-symbolic")
+        icons = Gtk.IconTheme.get_for_display(self.get_display())
+        link_icon = next((name for name in ("external-link-symbolic", "adw-external-link-symbolic")
+                          if icons.has_icon(name)), "window-new-symbolic")
+        self.raise_btn = Gtk.Button.new_from_icon_name(link_icon)
         self.raise_btn.add_css_class("icon-btn")
         self.raise_btn.set_tooltip_text(t("open_spotify"))
         self.raise_btn.connect("clicked", lambda b: self.mpris.raise_spotify())
@@ -793,6 +796,7 @@ class SpotifyMiniWindow(Gtk.Window):
 
         # Media Control Buttons
         controls_box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
+        controls_box.add_css_class("transport")
         controls_box.set_halign(Gtk.Align.CENTER)
         controls_box.set_margin_top(2)
 
@@ -934,7 +938,7 @@ class SpotifyMiniWindow(Gtk.Window):
         self.stack.add_named(offline_box, "offline")
 
     def _build_theme_picker(self):
-        picker = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
+        picker = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=2)
         picker.add_css_class("theme-picker")
         picker.set_valign(Gtk.Align.CENTER)
         picker.set_halign(Gtk.Align.CENTER)
@@ -971,6 +975,10 @@ class SpotifyMiniWindow(Gtk.Window):
         self._update_theme_ui()
 
     def _update_theme_ui(self):
+        if self.theme_name == themes.THEME_GLASS:
+            self.add_css_class("liquid-glass")
+        else:
+            self.remove_css_class("liquid-glass")
         if hasattr(self, "theme_btn"):
             self.theme_btn.set_tooltip_text(t("theme_tooltip", name=t(f"theme_{self.theme_name}")))
         for name, sw in getattr(self, "theme_swatches", {}).items():

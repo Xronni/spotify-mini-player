@@ -91,7 +91,7 @@ def test_assets_and_files():
 
     css_path = os.path.join(APP_DIR, "style.css")
     is_css = os.path.exists(css_path) and os.path.getsize(css_path) > 500
-    report("Dark Theme Glassmorphism CSS", is_css, f"Path: {css_path} ({os.path.getsize(css_path) if is_css else 0} bytes)")
+    report("Player Stylesheet", is_css, f"Path: {css_path} ({os.path.getsize(css_path) if is_css else 0} bytes)")
 
     for script in ["run.sh", "install.sh", "uninstall.sh"]:
         sp = os.path.join(APP_DIR, script)
@@ -138,8 +138,37 @@ def test_i18n_localization():
         report("Localization Module", False, str(e))
 
 
+def test_themes():
+    section("5. Visual Themes")
+
+    try:
+        from gi.repository import Gtk
+        from i18n import MESSAGES
+        import themes
+
+        missing = [f"{lang}: {name}" for lang, labels in MESSAGES.items()
+                   for name in themes.THEMES if not labels.get(f"theme_{name}")]
+        report("Theme picker translations", not missing, ", ".join(missing))
+
+        neutral = themes.glass_palette(None)
+        grey = ((0, 0.5, 0), (0, 0.2, 0))
+        bright = ((1 / 6, 0.5, 1), (1 / 3, 0.5, 1))
+        glass = themes.glass_palette(bright)
+        report("Glass fallback for missing and monochrome artwork", neutral == themes.glass_palette(grey))
+        report("Glass reflections follow artwork without changing text",
+               glass["card_bg"] != neutral["card_bg"] and glass["fg"] == neutral["fg"])
+
+        errors = []
+        provider = Gtk.CssProvider()
+        provider.connect("parsing-error", lambda _, section, error: errors.append(str(error)))
+        provider.load_from_path(os.path.join(APP_DIR, "style.css"))
+        report("GTK stylesheet parsing", not errors, "; ".join(errors))
+    except Exception as e:
+        report("Visual Themes", False, str(e))
+
+
 def test_core_components():
-    section("5. Core Component Instantiation")
+    section("6. Core Component Instantiation")
 
     try:
         from queue_manager import QueueManager
@@ -166,6 +195,7 @@ def main():
     test_assets_and_files()
     test_code_compilation()
     test_i18n_localization()
+    test_themes()
     test_core_components()
 
     total = passed_tests + failed_tests

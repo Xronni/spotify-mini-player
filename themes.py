@@ -1,8 +1,8 @@
 """
 Visual themes for Spotify Mini Player.
 
-style.css paints every colour through named `@define-color smp_*` tokens. A theme is just a
-palette of those tokens; ThemeManager keeps one extra CssProvider (above the app's own) that
+style.css uses named `@define-color smp_*` tokens. Themes provide palettes
+of these tokens; ThemeManager keeps one extra CssProvider (above the app's own) that
 redefines them, so switching a theme never touches the stylesheet itself.
 
 The accent (Spotify green) is defined only in style.css and is never overridden by a theme.
@@ -15,7 +15,8 @@ THEME_LIGHT = "light"
 THEME_NATIVE = "native"
 THEME_BLACK = "black"
 THEME_COVER = "cover"
-THEMES = (THEME_LIGHT, THEME_NATIVE, THEME_BLACK, THEME_COVER)
+THEME_GLASS = "glass"
+THEMES = (THEME_LIGHT, THEME_NATIVE, THEME_BLACK, THEME_COVER, THEME_GLASS)
 DEFAULT_THEME = THEME_NATIVE
 
 # Token -> (r, g, b, a) with r/g/b in 0..255 and a in 0..1
@@ -163,6 +164,36 @@ def cover_palette(colors):
     }
 
 
+def glass_palette(colors):
+    """Two diffuse reflections over a cool, translucent graphite base."""
+    # Use icy blue and violet for monochrome artwork and while the cover is loading.
+    if not colors or colors[0][2] < 0.18:
+        colors = ((0.55, 0.5, 0.62), (0.68, 0.5, 0.54))
+
+    def reflection(color, lightness, opacity):
+        hue, _, saturation = color
+        r, g, b, _ = _hls_color(hue, lightness, min(saturation, 0.72))
+        # Equal HLS lightness can make yellow or green much brighter than blue.
+        # Limit the glow behind the white labels, preserving the artwork hue.
+        luma = 0.2126 * r + 0.7152 * g + 0.0722 * b
+        scale = min(1.0, 105 / max(1, luma))
+        return (r * scale, g * scale, b * scale, opacity)
+
+    return {
+        **PALETTES[THEME_NATIVE],
+        "card_bg": reflection(colors[0], 0.48, 0.58),
+        "card_bg2": reflection(colors[1], 0.44, 0.55),
+        "card_border": (238, 248, 255, 0.34),
+        "fg_strong": (249, 251, 255, 1.0),
+        "fg_soft": (241, 246, 255, 1.0),
+        "fg_dim": (222, 231, 244, 1.0),
+        "fg_muted": (203, 215, 232, 1.0),
+        "icon": (229, 238, 250, 1.0),
+        "eq_paused": (190, 210, 235, 1.0),
+        "veil": (16, 23, 36, 0.72),
+    }
+
+
 def palette_to_css(palette):
     lines = []
     for name, (r, g, b, a) in palette.items():
@@ -212,7 +243,7 @@ class ThemeManager:
         if path == self._cover_path:
             return
         self._cover_path = path
-        if self.theme == THEME_COVER:
+        if self.theme in (THEME_COVER, THEME_GLASS):
             self._set_target(self._target_palette(), animate=True)
 
     # --- internals --------------------------------------------------------------------------
@@ -222,16 +253,16 @@ class ThemeManager:
         Adw.StyleManager.get_default().set_color_scheme(scheme)
 
     def _target_palette(self):
-        if self.theme != THEME_COVER:
+        if self.theme not in (THEME_COVER, THEME_GLASS):
             return PALETTES[self.theme]
         path = self._cover_path
-        if not path:
-            return cover_palette(None)
-        if path not in self._cover_cache:
+        # Cache the sample, not the palette: both styles can use the same artwork.
+        if path and path not in self._cover_cache:
             if len(self._cover_cache) > 64:
                 self._cover_cache.clear()
-            self._cover_cache[path] = cover_palette(extract_cover_colors(path))
-        return self._cover_cache[path]
+            self._cover_cache[path] = extract_cover_colors(path)
+        colors = self._cover_cache.get(path)
+        return glass_palette(colors) if self.theme == THEME_GLASS else cover_palette(colors)
 
     def _load(self, palette):
         css = palette_to_css(palette)
@@ -245,7 +276,7 @@ class ThemeManager:
         if self._anim_id:
             GLib.source_remove(self._anim_id)
             self._anim_id = None
-        if not animate or self._current is None:
+        if not animate or self._current is None or not Gtk.Settings.get_default().props.gtk_enable_animations:
             self._load(palette)
             return
         self._anim_from = self._current

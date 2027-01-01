@@ -51,6 +51,7 @@ MESSAGES = {
         "theme_native": "Native",
         "theme_black": "Black",
         "theme_cover": "From cover",
+        "theme_glass": "Liquid Glass",
     },
     "ru": {
         "queue_title": "Очередь воспроизведения",
@@ -95,6 +96,7 @@ MESSAGES = {
         "theme_native": "Нативный",
         "theme_black": "Чёрный",
         "theme_cover": "По обложке",
+        "theme_glass": "Жидкое стекло",
     },
     "de": {
         "queue_title": "Warteschlange",
@@ -139,6 +141,7 @@ MESSAGES = {
         "theme_native": "Nativ",
         "theme_black": "Schwarz",
         "theme_cover": "Nach Cover",
+        "theme_glass": "Flüssigglas",
     },
     "es": {
         "queue_title": "Cola de reproducción",
@@ -183,6 +186,7 @@ MESSAGES = {
         "theme_native": "Nativo",
         "theme_black": "Negro",
         "theme_cover": "Según portada",
+        "theme_glass": "Cristal líquido",
     },
     "fr": {
         "queue_title": "File d'attente",
@@ -227,6 +231,7 @@ MESSAGES = {
         "theme_native": "Natif",
         "theme_black": "Noir",
         "theme_cover": "Selon la pochette",
+        "theme_glass": "Verre liquide",
     }
 }
 

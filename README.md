@@ -37,7 +37,7 @@
 * 👁️ **Intelligent OSD HUD Mode:** Pops up smoothly when tracks change or media keys are pressed, and fades out automatically after 3.5 seconds. Automatically hides when Spotify Desktop is in focus to avoid screen clutter.
 * 📌 **Always-on-Top Pinning:** Pin button keeps the player always visible above other windows.
 * 🌍 **Seamless Auto-Localization (i18n):** Automatically detects Spotify's active UI language (`ru`, `en`, `de`, `es`, `fr`) and auto-restarts instantly on language change.
-* 🎨 **Switchable Styles:** Palette button in the top bar opens four styles — Light, Native (default glass), matte Black, and From cover, which tints the card with the colours of the current track's artwork. The Spotify-green accent stays the same in every style; the choice is remembered.
+* 🎨 **Switchable Styles:** The palette button opens five styles: Light, Native (default), matte Black, From cover and **Liquid Glass**. From cover tints the entire card. Liquid Glass reflects the artwork in a translucent panel with luminous edges and floating playback controls. All styles keep the Spotify-green accent and your choice is saved.
 * 🫧 **Glassmorphism Aesthetic:** Dark frosted glass theme (`rgba(18, 18, 22, 0.85)`), animated audio visualizer bars, and smooth revealer animations.
 
 ---
@@ -54,14 +54,14 @@
   ```
 
 #### Option A: Install Debian / Ubuntu Package (.deb) — Recommended
-Download `spotify-mini-player_1.2.7_all.deb` from the [Releases page](https://github.com/Xronni/spotify-mini-player/releases/latest) and install:
+Use a local build (`./build_release.sh`, then `cd dist`) or download a [published package](https://github.com/Xronni/spotify-mini-player/releases/latest). For version 1.3.0:
 ```bash
-sudo dpkg -i spotify-mini-player_1.2.7_all.deb
+sudo dpkg -i spotify-mini-player_1.3.0_all.deb
 sudo apt install -f  # automatically install dependencies if needed
 ```
 
 #### Option B: Standalone Archive or Git Clone
-1. Clone the repository or download `spotify-mini-player-v1.2.7-linux-x86_64.tar.gz`:
+1. Clone the repository or download `spotify-mini-player-v1.3.0-linux-x86_64.tar.gz`:
    ```bash
    git clone https://github.com/Xronni/spotify-mini-player.git
    cd spotify-mini-player
@@ -111,7 +111,7 @@ sudo apt install -f  # automatically install dependencies if needed
 * 👁️ **Умный OSD HUD режим:** Плавное всплывание при переключении треков или паузе глобальными горячими клавишами. Автоскрытие через 3.5 секунды. Автоматически скрывается, когда развернуто основное окно Spotify.
 * 📌 **Закрепление поверх всех окон (Pin):** Фиксация мини-плеера на экране в любой удобной позиции.
 * 🌍 **Автоматическая локализация (i18n):** Распознавание языка интерфейса Spotify (`ru`, `en`, `de`, `es`, `fr`) с мгновенным автоперезапуском при смене языка в настройках Spotify.
-* 🎨 **Переключаемые стили:** Кнопка-палитра в верхней панели открывает четыре стиля — Светлый, Нативный (стекло по умолчанию), матовый Чёрный и «По обложке», который окрашивает карточку в цвета обложки текущего трека. Акцент — зелёный Spotify — во всех стилях один; выбор запоминается.
+* 🎨 **Переключаемые стили:** Кнопка-палитра открывает пять стилей: «Светлый», «Нативный» (по умолчанию), матовый «Чёрный», «По обложке» и **«Жидкое стекло»**. Стиль «По обложке» тонирует всю карточку. В «Жидком стекле» цвета обложки отражаются в полупрозрачной панели со светлыми кромками и объёмными кнопками. Зелёный акцент Spotify сохраняется во всех стилях, выбор запоминается.
 * 🫧 **Стильный дизайн (Glassmorphism):** Полупрозрачное матовое стекло, тонкие границы, акцентная анимация частот и плавное раскрытие очереди.
 
 ---
@@ -128,14 +128,14 @@ sudo apt install -f  # automatically install dependencies if needed
   ```
 
 #### Вариант А: Установка пакета Debian / Ubuntu (.deb) — Рекомендуется
-Скачайте `spotify-mini-player_1.2.7_all.deb` со страницы [Релизов](https://github.com/Xronni/spotify-mini-player/releases/latest) и выполните:
+Соберите пакет локально (`./build_release.sh`, затем `cd dist`) или скачайте [опубликованный пакет](https://github.com/Xronni/spotify-mini-player/releases/latest). Для версии 1.3.0:
 ```bash
-sudo dpkg -i spotify-mini-player_1.2.7_all.deb
+sudo dpkg -i spotify-mini-player_1.3.0_all.deb
 sudo apt install -f  # автоматическая установка зависимостей при необходимости
 ```
 
 #### Вариант Б: Портативный запуск или сборка из Git
-1. Клонируйте репозиторий или скачайте архив `spotify-mini-player-v1.2.7-linux-x86_64.tar.gz`:
+1. Клонируйте репозиторий или скачайте архив `spotify-mini-player-v1.3.0-linux-x86_64.tar.gz`:
    ```bash
    git clone https://github.com/Xronni/spotify-mini-player.git
    cd spotify-mini-player

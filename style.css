@@ -1,8 +1,7 @@
 /* Spotify Mini Player - Modern Translucent Floating Card */
 
-/* Colour tokens. Every colour below goes through these names; themes.py redefines the
-   non-accent ones from a higher-priority provider (light / native / black / cover). The values
-   here are the native theme and act as the fallback. The accent is never themed. */
+/* Theme tokens. themes.py overrides the native defaults from a higher-priority
+   provider. The Spotify accent and glass highlights are independent of the palette. */
 @define-color smp_accent #1ed760;
 @define-color smp_accent_hover #24f06e;
 @define-color smp_accent_active #17b34e;
@@ -595,7 +594,7 @@ button.version-link:hover label,
 }
 
 .theme-picker {
-    padding: 2px 6px;
+    padding: 2px 4px;
     background-color: alpha(@smp_fg, 0.05);
     border-radius: 9999px;
     border: 1px solid alpha(@smp_fg, 0.08);
@@ -642,4 +641,85 @@ button.swatch-black {
 button.swatch-cover {
     background-color: transparent;
     background-image: linear-gradient(135deg, #f97316 0%, #db2777 50%, #6366f1 100%);
+}
+
+button.swatch-glass {
+    background-color: #406aaa;
+    background-image: radial-gradient(circle at 30% 20%, white, transparent 38%),
+                      linear-gradient(145deg, #a4efff, #4776b6 52%, #d0c3ff);
+}
+
+/* Liquid Glass. Compose reflections inside the card: GTK cannot rely on a
+   compositor blurring the desktop behind a transparent X11 window. */
+.liquid-glass .mini-player-card,
+.liquid-glass .offline-card {
+    border-radius: 28px;
+    border-color: @smp_card_border;
+    background-color: rgba(18, 27, 44, 0.81);
+    background-image:
+        radial-gradient(ellipse 32% 4px at 14% 0%, rgba(255,255,255,0.58), transparent),
+        radial-gradient(ellipse 28% 5px at 85% 100%, rgba(227,247,255,0.40), transparent),
+        linear-gradient(155deg, rgba(255,255,255,0.21), rgba(255,255,255,0) 33%,
+                                rgba(165,210,255,0) 71%, rgba(165,210,255,0.22)),
+        radial-gradient(ellipse at 2% 74%, @smp_card_bg, alpha(@smp_card_bg, 0) 61%),
+        radial-gradient(ellipse at 94% 0%, @smp_card_bg2, alpha(@smp_card_bg2, 0) 65%);
+    box-shadow: inset 1px 1px 1px rgba(255,255,255,0.58),
+                inset -1px -1px 1px rgba(219,238,255,0.32),
+                inset 0 0 9px rgba(225,243,255,0.15);
+}
+
+.liquid-glass .vol-box,
+.liquid-glass .theme-picker,
+.liquid-glass button.version-link,
+.liquid-glass .transport {
+    border-radius: 9999px;
+    background-color: rgba(10,18,33,0.24);
+    background-image: linear-gradient(170deg, rgba(255,255,255,0.19), rgba(235,245,255,0.06));
+    box-shadow: inset 0 1px rgba(255,255,255,0.32),
+                inset 0 -1px rgba(255,255,255,0.12), 0 3px 7px rgba(0,8,24,0.14);
+}
+
+.liquid-glass button.version-link label {
+    color: @smp_fg_dim;
+}
+
+.liquid-glass button.version-link:hover {
+    background-color: rgba(4,28,30,0.65);
+}
+
+.liquid-glass button.version-link:hover label {
+    color: @smp_accent;
+}
+
+.liquid-glass .cover-art-box {
+    border-color: rgba(255,255,255,0.36);
+    box-shadow: 0 4px 12px rgba(0,8,26,0.30);
+}
+
+.liquid-glass .track-title,
+.liquid-glass .track-artist,
+.liquid-glass .time-label {
+    text-shadow: 0 1px 3px rgba(0,8,24,0.45);
+}
+
+.liquid-glass .play-btn,
+.liquid-glass .launch-btn {
+    background-image: linear-gradient(155deg, rgba(255,255,255,0.54), rgba(255,255,255,0) 56%, rgba(0,56,40,0.12));
+    box-shadow: inset 1px 1px 1px rgba(255,255,255,0.65),
+                inset -1px -1px 1px rgba(255,255,255,0.25), 0 2px 7px rgba(0,8,24,0.26);
+}
+
+.liquid-glass scale trough {
+    background-color: rgba(235,246,255,0.26);
+    box-shadow: inset 0 1px 1px rgba(0,8,24,0.28);
+}
+
+.liquid-glass .queue-panel {
+    border-top-color: rgba(235,246,255,0.20);
+}
+
+.liquid-glass .queue-current-row {
+    border-radius: 16px;
+    background-color: rgba(6,31,34,0.48);
+    box-shadow: inset 0 1px rgba(255,255,255,0.18);
 }
