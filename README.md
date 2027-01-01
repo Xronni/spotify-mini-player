@@ -9,8 +9,9 @@
 </p>
 
 <p align="center">
-  <!-- Place your demo.gif or preview screenshot in the assets folder -->
-  <img src="assets/demo.gif" alt="Spotify Mini Player Demo" width="700">
+  <img src="assets/demo.gif" width="984" alt="Coldplay — Yellow in Spotify’s built-in mini player on the left and Spotify Mini Player on the right, showing the queue and theme switcher">
+  <br>
+  <sub><a href="https://open.spotify.com/track/3AJwUDP919kvQ9QcozQPxg">Coldplay — Yellow</a> · Left: adapted Spotify screenshot · Right: GTK4 demo</sub>
 </p>
 
 <p align="center">
