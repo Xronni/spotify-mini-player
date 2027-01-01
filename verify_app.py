@@ -159,6 +159,9 @@ def test_themes():
         report("Glass reflections follow artwork without changing text",
                glass["card_bg"] != neutral["card_bg"] and glass["fg"] == neutral["fg"])
 
+        report("Glass accents stay monochrome on colourful artwork",
+               all(r == g == b for r, g, b, _ in (glass["accent"], glass["accent_ink"])))
+
         errors = []
         provider = Gtk.CssProvider()
         provider.connect("parsing-error", lambda _, section, error: errors.append(str(error)))

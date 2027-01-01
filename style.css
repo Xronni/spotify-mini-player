@@ -1,7 +1,7 @@
 /* Spotify Mini Player - Modern Translucent Floating Card */
 
 /* Theme tokens. themes.py overrides the native defaults from a higher-priority
-   provider. The Spotify accent and glass highlights are independent of the palette. */
+   provider. Classic themes default to Spotify green; Glass uses neutral accents. */
 @define-color smp_accent #1ed760;
 /* Small green labels need a darker ink on light surfaces, unlike filled buttons. */
 @define-color smp_accent_ink @smp_accent;
@@ -413,6 +413,7 @@ scale.seek-bar:hover slider {
 }
 
 .queue-playing-badge {
+    text-transform: uppercase;
     font-size: 9.5px;
     font-weight: 700;
     color: @smp_accent_ink;
@@ -652,7 +653,7 @@ button.swatch-glass {
 
 .liquid-glass .glass-art {
     filter: blur(26px);
-    opacity: 0.30;
+    opacity: 0.27;
 }
 
 .liquid-glass .mini-player-card,
@@ -669,97 +670,123 @@ button.swatch-glass {
 
 .liquid-glass .mini-player-card { background-color: rgba(14,14,18,0.20); }
 
-/* Keep the toolbar within the same 35px row as the system controls. */
+/* One surface for each group. Keep the queue itself flat. */
 .liquid-glass .top-bar { margin-bottom: 1px; }
+.liquid-glass .audio-toolbar,
+.liquid-glass .player-toolbar,
+.liquid-glass .theme-picker,
+.liquid-glass .transport {
+    border-radius: 9999px;
+    background-image: linear-gradient(165deg, rgba(255,255,255,0.14), rgba(255,255,255,0.055));
+    border: 1px solid;
+    border-color: rgba(255,255,255,0.22) rgba(255,255,255,0.10) rgba(255,255,255,0.09);
+    box-shadow: 0 2px 6px rgba(0,0,0,0.10);
+}
+
+.liquid-glass .audio-toolbar { padding: 1px 0 1px 8px; }
+.liquid-glass .spotify-logo { filter: grayscale(1) brightness(1.95); }
+.liquid-glass .eq-container { padding: 1px 0; }
+.liquid-glass .eq-bar { margin: 0; }
+.liquid-glass .vol-box { padding: 2px 5px 2px 2px; }
+.liquid-glass scale.vol-scale { min-width: 72px; }
 .liquid-glass scale trough { background-color: rgba(255,255,255,0.24); }
 .liquid-glass scale highlight { background: @smp_fg_soft; }
 
-.liquid-glass .play-btn,
-.liquid-glass .launch-btn {
-    color: white;
-    border: 1px solid;
-    border-color: rgba(255,255,255,0.55) rgba(255,255,255,0.19) rgba(255,255,255,0.28);
-    background-color: rgba(255,255,255,0.18);
-    background-image: linear-gradient(150deg, rgba(255,255,255,0.25), rgba(255,255,255,0) 60%);
-    box-shadow: 0 3px 8px rgba(0,0,0,0.17);
-}
-
-.liquid-glass .play-btn:hover,
-.liquid-glass .launch-btn:hover { background-color: rgba(255,255,255,0.30); }
-.liquid-glass .play-btn:active,
-.liquid-glass .launch-btn:active { background-color: rgba(255,255,255,0.06); }
-
-/* Compact toolbars share the transport's glass, but not its primary button. */
-.liquid-glass .action-group,
-.liquid-glass .vol-box,
-.liquid-glass .theme-picker {
-    border-radius: 9999px;
-    background-image: linear-gradient(165deg, rgba(255,255,255,0.14), rgba(235,240,255,0.05));
-    border: 1px solid;
-    border-color: rgba(255,255,255,0.29) rgba(255,255,255,0.14) rgba(255,255,255,0.10);
-    box-shadow: 0 2px 6px rgba(0,0,0,0.12);
-}
-
 .liquid-glass .action-group { padding: 2px; }
-.liquid-glass .vol-box { padding: 2px 6px; }
-.liquid-glass .queue-actions { padding: 1px 2px; }
-.liquid-glass .queue-actions .icon-btn { min-width: 22px; min-height: 22px; }
+.liquid-glass .window-actions {
+    padding-left: 7px;
+    background-image: linear-gradient(rgba(255,255,255,0.18), rgba(255,255,255,0.18));
+    background-repeat: no-repeat;
+    background-size: 1px 16px;
+    background-position: left center;
+}
+.liquid-glass .icon-btn { padding: 2px; }
+.liquid-glass .vol-btn,
 .liquid-glass .icon-btn {
-    padding: 2px;
-    -gtk-icon-size: 17px;
-    color: @smp_fg_soft;
-}
-
-.liquid-glass .transport .control-btn {
-    -gtk-icon-size: 20px;
-    min-height: 34px;
-    min-width: 34px;
-    margin: 0 2px;
-}
-.liquid-glass .transport .skip-btn { -gtk-icon-size: 23px; }
-.liquid-glass .vol-btn {
     -gtk-icon-size: 17px;
     color: @smp_fg_soft;
     transition: background-color 150ms ease, color 150ms ease;
 }
-.liquid-glass .play-btn { -gtk-icon-size: 23px; }
+
+/* The only bright fill is the primary action, not the current mode. */
+.liquid-glass .transport { padding: 2px 0; }
+.liquid-glass .transport .control-btn {
+    -gtk-icon-size: 20px;
+    min-height: 34px;
+    min-width: 34px;
+    margin: 0 6px;
+    color: @smp_fg_dim;
+}
+.liquid-glass .transport .skip-btn { -gtk-icon-size: 24px; color: white; }
+.liquid-glass .play-btn { -gtk-icon-size: 23px; border-color: transparent; }
+.liquid-glass .play-btn,
+.liquid-glass .launch-btn {
+    color: #242328;
+    background-color: rgba(255,255,255,0.90);
+    background-image: linear-gradient(155deg, rgba(255,255,255,0.93), rgba(255,255,255,0));
+    box-shadow: 0 2px 5px rgba(0,0,0,0.14);
+}
+.liquid-glass .play-btn:hover,
+.liquid-glass .launch-btn:hover { background-color: white; box-shadow: 0 2px 8px rgba(0,0,0,0.25); }
+.liquid-glass .play-btn:active,
+.liquid-glass .launch-btn:active { background-color: rgba(255,255,255,0.64); }
 
 .liquid-glass .icon-btn:hover,
 .liquid-glass .vol-btn:hover,
-.liquid-glass .control-btn:hover {
+.liquid-glass .transport .control-btn:hover {
     color: white;
-    background-color: rgba(255,255,255,0.16);
+    background-color: rgba(255,255,255,0.13);
 }
 
 .liquid-glass .icon-btn.picker-active,
 .liquid-glass .icon-btn.queue-active,
 .liquid-glass .icon-btn.pinned-active,
-.liquid-glass .control-btn.active-control {
-    color: #202125;
-    background-color: rgba(252,253,255,0.80);
-    background-image: linear-gradient(155deg, rgba(255,255,255,0.77), rgba(255,255,255,0));
-    box-shadow: 0 1px 4px rgba(0,0,0,0.15);
+.liquid-glass .transport .control-btn.active-control {
+    color: white;
+    background-color: rgba(255,255,255,0.25);
 }
 
 .liquid-glass .icon-btn.picker-active:hover,
 .liquid-glass .icon-btn.queue-active:hover,
 .liquid-glass .icon-btn.pinned-active:hover,
-.liquid-glass .control-btn.active-control:hover {
-    background-color: white;
+.liquid-glass .transport .control-btn.active-control:hover {
+    background-color: rgba(255,255,255,0.34);
 }
 
 .liquid-glass .icon-btn:active,
-.liquid-glass .control-btn:active,
+.liquid-glass .transport .control-btn:active,
 .liquid-glass .vol-btn:active,
-.liquid-glass button.version-link:active {
-    background-color: rgba(0,0,0,0.23);
-}
-
-.liquid-glass button.image-button:active image {
-    -gtk-icon-transform: scale(0.90);
-}
-
+.liquid-glass button.version-link:active { background-color: rgba(0,0,0,0.23); }
+.liquid-glass button.image-button:active image { -gtk-icon-transform: scale(0.90); }
 .liquid-glass .close-player:hover { background-color: #e74b43; }
 .liquid-glass .close-player:active { background-color: #bc302c; }
-.liquid-glass button.theme-swatch.selected { border-color: white; }
 .liquid-glass button.theme-swatch:active { opacity: 0.72; }
+
+/* Let the cover provide the colour. Use weight and spacing for queue hierarchy. */
+.liquid-glass .queue-panel { border-color: rgba(255,255,255,0.12); }
+.liquid-glass .queue-actions .icon-btn { min-width: 22px; min-height: 22px; }
+.liquid-glass .queue-current-row {
+    padding: 6px 10px;
+    background-color: rgba(255,255,255,0.09);
+    border-color: transparent;
+}
+.liquid-glass .queue-row,
+.liquid-glass .queue-history-row { border-radius: 14px; }
+.liquid-glass .queue-current-num,
+.liquid-glass .queue-current-icon,
+.liquid-glass .queue-playing-badge,
+.liquid-glass .queue-section-title { color: @smp_fg_dim; }
+.liquid-glass .queue-playing-badge,
+.liquid-glass .queue-section-title {
+    text-transform: none;
+    letter-spacing: 0;
+}
+.liquid-glass .queue-playing-badge { font-size: 11px; font-weight: 500; }
+.liquid-glass .queue-section-title {
+    font-size: 12px;
+    font-weight: 600;
+    margin-top: 4px;
+    margin-bottom: 2px;
+}
+.liquid-glass .queue-current-artist { font-size: 12px; }
+.liquid-glass .queue-item-artist { font-size: 12px; color: @smp_fg_muted; }

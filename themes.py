@@ -5,7 +5,7 @@ style.css uses named `@define-color smp_*` tokens. Themes provide palettes
 of these tokens; ThemeManager keeps one extra CssProvider (above the app's own) that
 redefines them, so switching a theme never touches the stylesheet itself.
 
-The Spotify green fill is fixed in style.css. Light mode darkens only the accent ink.
+Classic themes use Spotify green, with darker ink in Light. Glass uses neutral accents.
 """
 import colorsys
 
@@ -180,10 +180,12 @@ def glass_palette(colors):
         "card_border": (255, 255, 255, 0.18),
         "fg_strong": (250, 250, 250, 1.0),
         "fg_soft": (248, 248, 248, 1.0),
-        "fg_dim": (230, 230, 232, 0.92),
-        "fg_muted": (213, 213, 218, 0.88),
+        "fg_dim": (233, 233, 236, 0.95),
+        "fg_muted": (222, 222, 226, 0.94),
         "icon": (248, 248, 248, 0.85),
-        "eq_paused": (190, 210, 235, 1.0),
+        "accent": (255, 255, 255, 1.0),
+        "accent_ink": (250, 250, 250, 1.0),
+        "eq_paused": (230, 230, 232, 1.0),
         "veil": (16, 23, 36, 0.72),
     }
 

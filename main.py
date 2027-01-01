@@ -608,6 +608,7 @@ class SpotifyMiniWindow(Gtk.Window):
         # Left box: Logo + Soundwave visualizer + Real Spotify Volume
         left_box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
         left_box.set_valign(Gtk.Align.CENTER)
+        left_box.add_css_class("audio-toolbar")
 
         if os.path.exists(SPOTIFY_LOGO_PATH):
             logo_pic = Gtk.Picture.new_for_filename(SPOTIFY_LOGO_PATH)
@@ -684,11 +685,13 @@ class SpotifyMiniWindow(Gtk.Window):
         spacer2.set_valign(Gtk.Align.CENTER)
         top_bar.append(spacer2)
 
-        # Preserve the same spacing when the two Glass groups are transparent.
+        # One toolbar, with window actions separated from player actions.
         right_box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=4)
         right_box.set_valign(Gtk.Align.CENTER)
+        right_box.add_css_class("player-toolbar")
         player_actions = Gtk.Box(spacing=4)
         window_actions = Gtk.Box(spacing=4)
+        window_actions.add_css_class("window-actions")
         for group in (player_actions, window_actions):
             group.add_css_class("action-group")
             right_box.append(group)
