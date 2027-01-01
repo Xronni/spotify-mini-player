@@ -159,6 +159,8 @@ class GlassArtwork(Gtk.Widget):
 class PlayerTransitions(Adw.Bin):
     """Animate a pair of immutable frames while keeping a single live widget tree."""
 
+    _FEATHER = 54
+
     def __init__(self, child):
         super().__init__(child=child)
         # A newly created WidgetPaintable can be empty between queue_draw() and
@@ -203,14 +205,25 @@ class PlayerTransitions(Adw.Bin):
         return self.get_mapped() and self.get_settings().props.gtk_enable_animations
 
     def _freeze(self, widget):
-        """Rasterize once, at device resolution, including the artwork blur."""
+        """Keep the logical capture size even if the native surface resizes."""
         if widget is self:
-            draw = self._presented.get_current_image().snapshot
+            scene = self._presented.get_current_image()
+            size = scene.get_intrinsic_width(), scene.get_intrinsic_height()
+            draw = scene.snapshot
         else:
+            size = widget.get_width(), widget.get_height()
+
             def draw(frame, width, height):
                 self.snapshot_child(widget, frame)
-        return _render(self.get_native().get_renderer(), draw, self.get_width(), self.get_height(),
-                       self.get_scale_factor())
+
+        if min(size) <= 0:
+            return None
+        image = _render(self.get_native().get_renderer(), draw, *size, self.get_scale_factor())
+        if image is None:
+            return None
+        # Never fit a 449px texture into the 206px allocation (or vice versa).
+        # The outer clip controls visibility; the pixels keep their coordinates.
+        return lambda snapshot: image.snapshot(snapshot, *size)
 
     def reveal_theme(self, swatch):
         """Start at the selected swatch, even when retargeted mid-transition."""
@@ -226,9 +239,6 @@ class PlayerTransitions(Adw.Bin):
         x = rect.get_x() + rect.get_width() / 2 if ok and swatch.get_mapped() else w / 2
         y = rect.get_y() + rect.get_height() / 2 if ok and swatch.get_mapped() else 0
         self._previous = previous
-        # A queued theme click can land just before the compositor acknowledges
-        # a drawer close. Crop that frame instead of squeezing it into 206px.
-        self._previous_height = h
         self._frame = None
         self._origin = Graphene.Point().init(x, y)
         self._radius = math.hypot(max(x, w - x), max(y, h - y))
@@ -310,14 +320,12 @@ class PlayerTransitions(Adw.Bin):
         if not self._waiting and not self._live_drawer and self._frame is None:
             self._frame = self._freeze(self.get_child())
         if self._previous is not None:
-            if self._previous_height > h:
-                snapshot.push_clip(Graphene.Rect().init(0, 0, w, h))
+            snapshot.push_clip(Graphene.Rect().init(0, 0, w, h))
             if self._frame is None:
-                self._previous.snapshot(snapshot, w, self._previous_height)
+                self._previous(snapshot)
             else:
                 self._snapshot_theme(snapshot, w, h)
-            if self._previous_height > h:
-                snapshot.pop()
+            snapshot.pop()
             return
         bottom = self._compact_height + (h - self._compact_height) * self.drawer_progress
         clip = Gsk.RoundedRect()
@@ -326,30 +334,41 @@ class PlayerTransitions(Adw.Bin):
         if self._frame is None:
             self.snapshot_child(self.get_child(), snapshot)
         else:
-            self._frame.snapshot(snapshot, w, h)
+            self._frame(snapshot)
         snapshot.pop()
+
+    def _reveal_radius(self):
+        return max(1.0, (self._radius + self._FEATHER) * self._theme_progress)
+
+    def theme_mix_at(self, x, y):
+        """Match a live overlay's colour to the reveal at its position."""
+        if not self.changing_theme:
+            return 1.0
+        if not hasattr(Gtk.Snapshot, "push_mask"):
+            return self._theme_progress
+        distance = math.hypot(x - self._origin.x, y - self._origin.y)
+        return max(0.0, min(1.0, (self._reveal_radius() - distance) / self._FEATHER))
 
     def _snapshot_theme(self, snapshot, w, h):
         # A feathered edge reveals complete palettes, not grey-on-grey text.
         if not hasattr(snapshot, "push_mask"):  # GTK < 4.10
             snapshot.push_cross_fade(self._theme_progress)
-            self._previous.snapshot(snapshot, w, self._previous_height)
+            self._previous(snapshot)
             snapshot.pop()
-            self._frame.snapshot(snapshot, w, h)
+            self._frame(snapshot)
             snapshot.pop()
             return
-        feather = 54
-        radius = max(1.0, (self._radius + feather) * self._theme_progress)
+        radius = self._reveal_radius()
         x, y = self._origin.x, self._origin.y
         disc = Graphene.Rect().init(x - radius, y - radius, 2 * radius, 2 * radius)
         clip = Gsk.RoundedRect()
         clip.init_from_rect(disc, radius)
         snapshot.push_rounded_clip(clip)
-        self._frame.snapshot(snapshot, w, h)
+        self._frame(snapshot)
         snapshot.pop()
         snapshot.push_mask(Gsk.MaskMode.INVERTED_ALPHA)
         snapshot.append_radial_gradient(Graphene.Rect().init(0, 0, w, h), self._origin,
-                                        radius, radius, max(0, 1 - feather / radius), 1, self._stops)
+                                        radius, radius, max(0, 1 - self._FEATHER / radius), 1, self._stops)
         snapshot.pop()
-        self._previous.snapshot(snapshot, w, self._previous_height)
+        self._previous(snapshot)
         snapshot.pop()

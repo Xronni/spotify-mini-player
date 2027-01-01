@@ -183,22 +183,9 @@ button.image-button:active image { -gtk-icon-transform: scale(0.90); }
 .close-player:hover { background-color: #e74b43; color: white; }
 .close-player:active { background-color: #bc302c; }
 
-/* Equalizer Bars */
-.eq-container {
-    padding: 1px 0;
-    min-height: 16px;
-}
-
-.eq-bar {
-    background-color: @smp_accent;
-    border-radius: 9999px;
-    min-width: 3px;
-}
-
-.eq-bar.paused {
-    background-color: @smp_eq_paused;
-    opacity: 0.4;
-}
+/* The live equalizer reads its theme colour from the toolbar slot. */
+.eq-container { color: @smp_accent; }
+.eq-container.paused { color: alpha(@smp_eq_paused, 0.4); }
 
 /* Cover art */
 .cover-art-box {

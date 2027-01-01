@@ -603,13 +603,16 @@ class SpotifyMiniWindow(Gtk.Window):
         self.stack = Gtk.Stack()
         self.stack.set_transition_type(Gtk.StackTransitionType.CROSSFADE)
         self.motion = PlayerTransitions(self.stack)
-        self.handle.set_child(self.motion)
+        live_layers = Gtk.Overlay(child=self.motion)
+        self.handle.set_child(live_layers)
 
         # 1. Player Card (Vertical Box)
         self.player_card = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
         self.player_card.add_css_class("mini-player-card")
         # Blur only the artwork, never text or controls. Clip it at the card's corners.
-        surface = Gtk.Overlay()
+        # A compositor can keep the expanded allocation for one more paint
+        # after collapse. Never stretch the card into that temporary space.
+        surface = Gtk.Overlay(valign=Gtk.Align.START)
         surface.add_css_class("player-surface")
         surface.set_overflow(Gtk.Overflow.HIDDEN)
         # Only the card measures the window. The artwork extends beneath the
@@ -639,7 +642,8 @@ class SpotifyMiniWindow(Gtk.Window):
             left_box.append(logo_pic)
 
         self.visualizer = VisualizerWidget(num_bars=5)
-        left_box.append(self.visualizer)
+        left_box.append(self.visualizer.slot)
+        live_layers.add_overlay(self.visualizer)
 
         # REAL Spotify Volume Control (Directly next to frequency visualizer!)
         vol_box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=2)
@@ -761,10 +765,9 @@ class SpotifyMiniWindow(Gtk.Window):
         top_bar.append(right_box)
         self.player_card.append(top_bar)
 
-        # Main Row (Cover Art + Info / Controls) - centered vertically in player card
-        main_row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=12)
-        main_row.set_valign(Gtk.Align.CENTER)
-        main_row.set_vexpand(True)
+        # Keep the playback row anchored while only the drawer changes height.
+        main_row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=12,
+                           valign=Gtk.Align.START, vexpand=False)
 
         # Cover Art Frame - centered vertically
         self.cover_box = Gtk.Overlay()
@@ -1042,6 +1045,7 @@ class SpotifyMiniWindow(Gtk.Window):
             return
         if name != self.theme_name and name in self.theme_swatches:
             self.motion.reveal_theme(self.theme_swatches[name])
+            self.visualizer.reveal_theme(self.motion.theme_mix_at)
         if self.theme_mgr.set_theme(name):
             self.theme_name = name
             self._save_config()
