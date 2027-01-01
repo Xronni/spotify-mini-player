@@ -67,7 +67,6 @@ window.mini-player-window {
     background-size: 1px 16px;
     background-position: left center;
 }
-.spotify-logo { border-radius: 9999px; min-width: 18px; min-height: 18px; }
 
 /* A 24px swatch sits 5px inside the curved ends, just as it does vertically. */
 .style-switcher { min-height: 32px; }
@@ -558,7 +557,6 @@ scale.seek-bar:hover slider {
     background-position: left top;
     background-repeat: no-repeat;
 }
-.liquid-glass .spotify-logo { filter: grayscale(1) brightness(1.95); }
 .liquid-glass scale trough { background-color: rgba(255,255,255,0.24); }
 .liquid-glass scale highlight { background: @smp_fg_soft; }
 .liquid-glass .queue-current-num,

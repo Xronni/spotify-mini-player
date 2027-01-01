@@ -4,7 +4,7 @@ set -e
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 APP_DIR="${XDG_DATA_HOME:-$HOME/.local/share}/applications"
 AUTOSTART_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/autostart"
-ICON_PATH="$SCRIPT_DIR/assets/icon.png"
+ICON_PATH="$SCRIPT_DIR/assets/icons/hicolor/scalable/apps/spotify-mini-player.svg"
 
 echo "🎵 Installing Spotify Mini Player desktop shortcut..."
 mkdir -p "$APP_DIR"

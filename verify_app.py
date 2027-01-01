@@ -143,9 +143,16 @@ def test_themes():
 
     try:
         from pathlib import Path
-        from gi.repository import Gtk, GdkPixbuf
+        from gi.repository import Gtk, GdkPixbuf, Gdk
         from i18n import MESSAGES
         import themes
+
+        icon = GdkPixbuf.Pixbuf.new_from_file(os.path.join(APP_DIR, "assets", "icon.png"))
+        report("Transparent 512px application icon", icon.get_width() == icon.get_height() == 512
+               and icon.get_has_alpha() and icon.get_pixels()[3] == 0)
+        icons = Gtk.IconTheme.get_for_display(Gdk.Display.get_default())
+        icons.add_search_path(os.path.join(APP_DIR, "assets", "icons"))
+        report("Window icon lookup", icons.has_icon("spotify-mini-player"))
 
         report("Four player styles", themes.THEMES == ("light", "native", "black", "glass"))
         report("Saved style compatibility",

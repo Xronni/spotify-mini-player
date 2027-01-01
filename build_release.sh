@@ -3,7 +3,7 @@
 # Builds .deb package, portable .tar.gz archive, .zip, and SHA256SUMS.txt
 set -e
 
-VERSION="1.3.0"
+VERSION="1.3.1"
 APP_NAME="spotify-mini-player"
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 DIST_DIR="$SCRIPT_DIR/dist"
@@ -26,7 +26,7 @@ mkdir -p "$DEB_ROOT/usr/bin"
 mkdir -p "$DEB_ROOT/usr/share/$APP_NAME"
 mkdir -p "$DEB_ROOT/usr/share/$APP_NAME/assets"
 mkdir -p "$DEB_ROOT/usr/share/applications"
-mkdir -p "$DEB_ROOT/usr/share/icons/hicolor/128x128/apps"
+mkdir -p "$DEB_ROOT/usr/share/icons/hicolor/512x512/apps"
 mkdir -p "$DEB_ROOT/usr/share/pixmaps"
 
 # Control file
@@ -77,7 +77,9 @@ chmod 755 "$DEB_ROOT/DEBIAN/postrm"
 cp "$SCRIPT_DIR"/*.py "$DEB_ROOT/usr/share/$APP_NAME/"
 cp "$SCRIPT_DIR/style.css" "$DEB_ROOT/usr/share/$APP_NAME/"
 cp -R "$SCRIPT_DIR/assets/icons" "$SCRIPT_DIR/assets/icon.png" "$DEB_ROOT/usr/share/$APP_NAME/assets/"
-cp "$SCRIPT_DIR/assets/icon.png" "$DEB_ROOT/usr/share/icons/hicolor/128x128/apps/$APP_NAME.png"
+cp "$SCRIPT_DIR/assets/icon.png" "$DEB_ROOT/usr/share/icons/hicolor/512x512/apps/$APP_NAME.png"
+install -Dm644 "$SCRIPT_DIR/assets/icons/hicolor/scalable/apps/$APP_NAME.svg" \
+    "$DEB_ROOT/usr/share/icons/hicolor/scalable/apps/$APP_NAME.svg"
 cp "$SCRIPT_DIR/assets/icon.png" "$DEB_ROOT/usr/share/pixmaps/$APP_NAME.png"
 
 # Executable launcher in /usr/bin

@@ -25,11 +25,11 @@ from i18n import t
 import themes
 
 ICON_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "assets", "icons")
-SPOTIFY_LOGO_PATH = "/usr/share/spotify/icons/spotify-linux-128.png"
+APP_LOGO_PATH = os.path.join(os.path.dirname(ICON_DIR), "icon.png")
 CONFIG_DIR = os.path.expanduser("~/.config/spotify-mini-player")
 CONFIG_FILE = os.path.join(CONFIG_DIR, "config.json")
 
-APP_VERSION = "1.3.0"
+APP_VERSION = "1.3.1"
 GITHUB_REPO_URL = "https://github.com/Xronni/spotify-mini-player"
 
 DEBUG_LOG_PATH = os.path.expanduser("~/.cache/spotify-mini-player/debug.log")
@@ -629,6 +629,7 @@ class SpotifyMiniWindow(Gtk.Window):
         if ICON_DIR not in self._icons.get_search_path():
             self._icons.add_search_path(ICON_DIR)
 
+        self.set_icon_name("spotify-mini-player")
         self._github_marks = []
         self.handle = Gtk.WindowHandle()
         self.set_child(self.handle)
@@ -656,7 +657,7 @@ class SpotifyMiniWindow(Gtk.Window):
         surface.set_measure_overlay(self.player_card, True)
         self.stack.add_named(surface, "player")
 
-        # Top Bar: Real Spotify Logo + Equalizer + Real Volume Slider on Left, Controls on Right
+        # Top Bar: App Logo + Equalizer + Real Volume Slider on Left, Controls on Right
         top_bar = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL)
         top_bar.add_css_class("top-bar")
         top_bar.set_size_request(-1, 35)
@@ -667,12 +668,10 @@ class SpotifyMiniWindow(Gtk.Window):
         left_box.set_valign(Gtk.Align.CENTER)
         left_box.add_css_class("audio-toolbar")
 
-        if os.path.exists(SPOTIFY_LOGO_PATH):
-            logo_pic = Gtk.Picture.new_for_filename(SPOTIFY_LOGO_PATH)
-            logo_pic.set_size_request(18, 18)
-            logo_pic.set_can_shrink(True)
-            logo_pic.add_css_class("spotify-logo")
-            left_box.append(logo_pic)
+        logo_pic = Gtk.Image.new_from_file(APP_LOGO_PATH)
+        logo_pic.set_pixel_size(18)
+        logo_pic.set_can_target(False)
+        left_box.append(logo_pic)
 
         self.visualizer = VisualizerWidget(num_bars=5)
         left_box.append(self.visualizer.slot)
@@ -1106,6 +1105,9 @@ class SpotifyMiniWindow(Gtk.Window):
             self.theme_swatches[name] = sw
         return picker
 
+    def _choosing_theme(self):
+        return self.center_stack.get_visible_child_name() == "themes"
+
     def _toggle_theme_picker(self, button=None):
         if self.motion.moving:
             self.motion.after_motion("picker", self._toggle_theme_picker, toggle=True)
@@ -1113,6 +1115,9 @@ class SpotifyMiniWindow(Gtk.Window):
         if self.center_stack.get_visible_child_name() == "themes":
             self._close_theme_picker()
         else:
+            self._cancel_hide_timer()
+            self._cancel_fade()
+            self.set_opacity(1.0)
             self.center_stack.set_visible_child_name("themes")
             self.theme_btn.add_css_class("picker-active")
 
@@ -1124,6 +1129,8 @@ class SpotifyMiniWindow(Gtk.Window):
             return
         self.center_stack.set_visible_child_name("version")
         self.theme_btn.remove_css_class("picker-active")
+        if self.get_visible() and not (self.is_pinned or self.is_hovered or self.is_scrubbing):
+            self._schedule_hide(3500)
 
     def _on_theme_selected(self, name):
         if self.motion.moving_drawer:
@@ -2252,7 +2259,7 @@ class SpotifyMiniWindow(Gtk.Window):
         GLib.idle_add(_show_list_and_hide_spinner)
 
     def _on_poll_window_state(self):
-        if self.motion.moving or time.time() < self._window_poll_pause_until:
+        if self.motion.moving or self._choosing_theme() or time.time() < self._window_poll_pause_until:
             return True
 
         surface = self.get_surface()
@@ -2621,7 +2628,8 @@ class SpotifyMiniWindow(Gtk.Window):
 
     def _schedule_hide(self, duration_ms):
         self._cancel_hide_timer()
-        self.hide_timer_id = GLib.timeout_add(duration_ms, self._on_autohide_timer)
+        if not self._choosing_theme():
+            self.hide_timer_id = GLib.timeout_add(duration_ms, self._on_autohide_timer)
 
     def _cancel_hide_timer(self):
         if self.hide_timer_id:
@@ -2635,7 +2643,7 @@ class SpotifyMiniWindow(Gtk.Window):
 
     def _on_autohide_timer(self):
         self.hide_timer_id = None
-        if self.is_pinned or self.is_hovered or self.is_scrubbing:
+        if self.is_pinned or self.is_hovered or self.is_scrubbing or self._choosing_theme():
             return False
 
         self._start_fade_out()
@@ -2648,7 +2656,7 @@ class SpotifyMiniWindow(Gtk.Window):
 
         def fade_step():
             nonlocal step
-            if self.is_pinned or self.is_hovered or self.is_scrubbing:
+            if self.is_pinned or self.is_hovered or self.is_scrubbing or self._choosing_theme():
                 self.set_opacity(1.0)
                 self.fade_timer_id = None
                 return False
