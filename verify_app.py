@@ -200,8 +200,14 @@ def test_core_components():
         mm = MPRISManager()
         report("MPRISManager Instantiation", mm is not None, "D-Bus MPRIS client initialized")
 
-        from transitions import PlayerTransitions
+        from transitions import PlayerTransitions, _Timeline
         from gi.repository import Gtk
+        # Allocation and a slow first render must not consume the entire reveal.
+        timing = _Timeline(380)
+        samples = [timing.advance(t) for t in (1_000_000, 1_016_667, 2_500_000, 2_516_667)]
+        report("Animation survives a stalled frame", samples[0] == 0 and
+               0 < samples[1] < samples[2] < samples[3] < 0.2)
+
         motion = PlayerTransitions(Gtk.Box())
         finished = []
         # An unmapped window has no frame clock and must never wait for an animation.

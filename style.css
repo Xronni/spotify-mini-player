@@ -551,8 +551,8 @@ scale.seek-bar:hover slider {
 }
 
 .liquid-glass .glass-art {
-    filter: blur(26px);
-    opacity: 0.27;
+    /* Anchor the full-size artwork and tint to the same canvas in both layouts. */
+    min-height: 449px;
 }
 
 .liquid-glass .mini-player-card,
@@ -562,12 +562,15 @@ scale.seek-bar:hover slider {
         radial-gradient(ellipse 32% 2px at 18% 0%, rgba(255,255,255,0.42), transparent),
         radial-gradient(ellipse 28% 2px at 82% 100%, rgba(255,255,255,0.28), transparent),
         linear-gradient(145deg, rgba(255,255,255,0.14), rgba(255,255,255,0) 40%,
-                                rgba(255,255,255,0) 78%, rgba(255,255,255,0.06)),
-        radial-gradient(ellipse at 2% 20%, @smp_card_bg, alpha(@smp_card_bg, 0) 65%),
-        radial-gradient(ellipse at 100% 85%, @smp_card_bg2, alpha(@smp_card_bg2, 0) 74%);
+                                rgba(255,255,255,0) 78%, rgba(255,255,255,0.06));
 }
 
-.liquid-glass .mini-player-card { background-color: rgba(14,14,18,0.20); }
+.liquid-glass .mini-player-card {
+    /* Only the two thin rim highlights follow the moving edge. */
+    background-size: auto, auto, 100% 449px;
+    background-position: left top;
+    background-repeat: no-repeat;
+}
 .liquid-glass .spotify-logo { filter: grayscale(1) brightness(1.95); }
 .liquid-glass scale trough { background-color: rgba(255,255,255,0.24); }
 .liquid-glass scale highlight { background: @smp_fg_soft; }

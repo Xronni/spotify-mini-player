@@ -9,7 +9,7 @@ Classic themes use Spotify green, with darker ink in Light. Glass uses neutral a
 """
 import colorsys
 
-from gi.repository import Gtk, Gdk, GdkPixbuf, GLib, Adw
+from gi.repository import Gtk, Gdk, GdkPixbuf, Adw
 
 THEME_LIGHT = "light"
 THEME_NATIVE = "native"
@@ -66,7 +66,6 @@ PALETTES = {
 }
 
 TRANSITION_MS = 420
-TRANSITION_STEP_MS = 30
 
 
 def saved_theme(name):
@@ -173,14 +172,6 @@ def palette_to_css(palette):
     return "\n".join(lines) + "\n"
 
 
-def _lerp_palette(src, dst, t):
-    out = {}
-    for name, target in dst.items():
-        start = src.get(name, target)
-        out[name] = tuple(s + (d - s) * t for s, d in zip(start, target))
-    return out
-
-
 class ThemeManager:
     def __init__(self, theme=DEFAULT_THEME):
         self.theme = saved_theme(theme)
@@ -192,13 +183,8 @@ class ThemeManager:
         )
         self._cover_path = None
         self._cover_cache = {}
-        self._current = None
-        self._anim_from = None
-        self._anim_to = None
-        self._anim_start = 0
-        self._anim_id = None
         self._apply_scheme()
-        self._set_target(self._target_palette(), animate=False)
+        self._load(self._target_palette())
 
     # --- public API -------------------------------------------------------------------------
 
@@ -206,10 +192,10 @@ class ThemeManager:
         if theme not in THEMES or theme == self.theme:
             return False
         # Commit text, controls and background together, including hidden queue rows.
-        # Only artwork changes within Glass need colour interpolation.
+        # The artwork layer blends its image and both reflections together.
         self.theme = theme
         self._apply_scheme()
-        self._set_target(self._target_palette(), animate=False)
+        self._load(self._target_palette())
         return True
 
     def set_cover(self, path):
@@ -218,7 +204,7 @@ class ThemeManager:
             return
         self._cover_path = path
         if self.theme == THEME_GLASS:
-            self._set_target(self._target_palette(), animate=True)
+            self._load(self._target_palette())
 
     # --- internals --------------------------------------------------------------------------
 
@@ -243,26 +229,3 @@ class ThemeManager:
             self._provider.load_from_string(css)
         else:
             self._provider.load_from_data(css, -1)
-        self._current = palette
-
-    def _set_target(self, palette, animate):
-        if self._anim_id:
-            GLib.source_remove(self._anim_id)
-            self._anim_id = None
-        if not animate or self._current is None or not Gtk.Settings.get_default().props.gtk_enable_animations:
-            self._load(palette)
-            return
-        self._anim_from = self._current
-        self._anim_to = palette
-        self._anim_start = GLib.get_monotonic_time()
-        self._anim_id = GLib.timeout_add(TRANSITION_STEP_MS, self._anim_step)
-
-    def _anim_step(self):
-        elapsed = (GLib.get_monotonic_time() - self._anim_start) / 1000.0
-        t = min(1.0, elapsed / TRANSITION_MS)
-        ease = t * t * (3.0 - 2.0 * t)
-        self._load(_lerp_palette(self._anim_from, self._anim_to, ease))
-        if t >= 1.0:
-            self._anim_id = None
-            return False
-        return True

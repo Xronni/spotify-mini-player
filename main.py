@@ -18,7 +18,7 @@ from gi.repository import Gtk, Adw, Gdk, GdkX11, GdkPixbuf, GLib, Pango, Gio
 
 from mpris_manager import MPRISManager
 from visualizer import VisualizerWidget
-from transitions import PlayerTransitions
+from transitions import GlassArtwork, PlayerTransitions
 from queue_manager import QueueManager, is_valid_name, is_local_key
 import i18n
 from i18n import t
@@ -567,6 +567,12 @@ class SpotifyMiniWindow(Gtk.Window):
         self._set_button_icon(button, name)
         return button
 
+    def _on_cover_changed(self, picture, _pspec):
+        if self.motion.moving:
+            self.motion.after_motion("art", lambda: self._on_cover_changed(picture, None))
+            return
+        self.glass_art.set_artwork(picture.get_paintable())
+
     def _build_version_button(self):
         button = Gtk.Button()
         button.add_css_class("version-link")
@@ -606,11 +612,10 @@ class SpotifyMiniWindow(Gtk.Window):
         surface = Gtk.Overlay()
         surface.add_css_class("player-surface")
         surface.set_overflow(Gtk.Overflow.HIDDEN)
-        self.glass_art = Gtk.Picture()
-        self.glass_art.add_css_class("glass-art")
-        self.glass_art.set_content_fit(Gtk.ContentFit.FILL)
-        self.glass_art.set_can_target(False)
-        surface.set_child(self.glass_art)
+        # Only the card measures the window. The artwork extends beneath the
+        # whole drawer, so opening it reveals more of the same image.
+        self.glass_art = GlassArtwork(themes.TRANSITION_MS)
+        surface.add_overlay(self.glass_art)
         surface.add_overlay(self.player_card)
         surface.set_measure_overlay(self.player_card, True)
         self.stack.add_named(surface, "player")
@@ -781,7 +786,7 @@ class SpotifyMiniWindow(Gtk.Window):
         self.cover_pic.add_css_class("cover-picture")
         # Keep high-resolution textures out of GtkBox's natural width calculation.
         self.cover_box.add_overlay(self.cover_pic)
-        self.cover_pic.bind_property("paintable", self.glass_art, "paintable", 0)
+        self.cover_pic.connect("notify::paintable", self._on_cover_changed)
 
         # Loading veil + spinner shown over the cover while Spotify is moved to a queue entry
         self.cover_loading = Gtk.Box()
@@ -1014,7 +1019,8 @@ class SpotifyMiniWindow(Gtk.Window):
 
     def _toggle_theme_picker(self, button=None):
         if self.motion.moving:
-            self.motion.finish()
+            self.motion.after_motion("picker", self._toggle_theme_picker, toggle=True)
+            return
         if self.center_stack.get_visible_child_name() == "themes":
             self._close_theme_picker()
         else:
@@ -1024,10 +1030,16 @@ class SpotifyMiniWindow(Gtk.Window):
     def _close_theme_picker(self):
         if not hasattr(self, "center_stack"):
             return
+        if self.motion.moving and self.get_visible():
+            self.motion.after_motion("picker", self._close_theme_picker)
+            return
         self.center_stack.set_visible_child_name("version")
         self.theme_btn.remove_css_class("picker-active")
 
     def _on_theme_selected(self, name):
+        if self.motion.moving_drawer:
+            self.motion.after_motion("theme", lambda: self._on_theme_selected(name))
+            return
         if name != self.theme_name and name in self.theme_swatches:
             self.motion.reveal_theme(self.theme_swatches[name])
         if self.theme_mgr.set_theme(name):
@@ -1237,6 +1249,9 @@ class SpotifyMiniWindow(Gtk.Window):
         self._center_tick = self.queue_scroll.add_tick_callback(center)
 
     def _toggle_queue(self, button=None):
+        if self.motion.changing_theme:
+            self.motion.after_motion("drawer", self._toggle_queue, toggle=True)
+            return
         self.is_queue_open = not self.is_queue_open
         if self.is_queue_open:
             self._user_scrolled_queue = False
@@ -1255,7 +1270,8 @@ class SpotifyMiniWindow(Gtk.Window):
             self.hide_queue_loading()
             self.queue_btn.remove_css_class("queue-active")
         self.queue_revealer.set_can_target(False)
-        self.motion.reveal_drawer(self.is_queue_open, self._compact_height, self._drawer_finished)
+        self.motion.reveal_drawer(self.is_queue_open, self._compact_height, self._drawer_finished,
+                                  live=self.glass_art.fading)
         if not self.is_pinned and not self.is_hovered:
             self._schedule_hide(4500 if self.is_queue_open else 3500)
 
@@ -2696,17 +2712,20 @@ class SpotifyMiniWindow(Gtk.Window):
             self.scale.set_value(self.anchor_pos)
             self.pos_label.set_text(format_time(self.anchor_pos))
 
-        has_art = bool(self.mpris.local_art_path and os.path.exists(self.mpris.local_art_path))
-        self.theme_mgr.set_cover(self.mpris.local_art_path if has_art else None)
-        if has_art:
-            try:
-                pixbuf = GdkPixbuf.Pixbuf.new_from_file_at_scale(self.mpris.local_art_path, 256, 256, True)
-                paintable = Gdk.Texture.new_for_pixbuf(pixbuf)
-                self.cover_pic.set_paintable(paintable)
-            except Exception:
-                self.cover_pic.set_filename(self.mpris.local_art_path)
-        else:
-            self.cover_pic.set_paintable(None)
+        path = self.mpris.local_art_path
+        if path and not os.path.isfile(path):
+            path = None
+        if path != getattr(self, "_displayed_art_path", None):
+            self._displayed_art_path = path
+            self.theme_mgr.set_cover(path)
+            if path:
+                try:
+                    pixbuf = GdkPixbuf.Pixbuf.new_from_file_at_scale(path, 256, 256, True)
+                    self.cover_pic.set_paintable(Gdk.Texture.new_for_pixbuf(pixbuf))
+                except Exception:
+                    self.cover_pic.set_filename(path)
+            else:
+                self.cover_pic.set_paintable(None)
 
         self._apply_status(self.mpris.playback_status)
 
