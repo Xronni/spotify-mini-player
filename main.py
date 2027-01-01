@@ -721,7 +721,6 @@ class SpotifyMiniWindow(Gtk.Window):
         self.cover_box = Gtk.Overlay()
         self.cover_box.set_overflow(Gtk.Overflow.HIDDEN)
         self.cover_box.add_css_class("cover-art-box")
-        self.cover_box.set_size_request(84, 84)
         self.cover_box.set_halign(Gtk.Align.START)
         self.cover_box.set_valign(Gtk.Align.CENTER)
         self.cover_box.set_hexpand(False)
@@ -989,8 +988,6 @@ class SpotifyMiniWindow(Gtk.Window):
     def _update_theme_ui(self):
         glass = self.theme_name == themes.THEME_GLASS
         self.glass_art.set_visible(glass)
-        if hasattr(self, "now_playing_heading"):
-            self.now_playing_heading.set_visible(not glass)
         if glass:
             self.add_css_class("liquid-glass")
         else:
@@ -1179,7 +1176,7 @@ class SpotifyMiniWindow(Gtk.Window):
         if target_y is None:
             is_loop = getattr(self.mpris, "loop_status", "Playlist") != "None"
             past_tracks = self.queue_mgr.get_past_tracks(limit=40, loop=is_loop)
-            cur_top = (26.0 + len(past_tracks) * 36.0 + 26.0) if past_tracks else 26.0
+            cur_top = (26.0 + len(past_tracks) * 36.0) if past_tracks else 0.0
             cur_h = 42.0
             target_y = cur_top + (cur_h / 2.0) - (viewport_h / 2.0)
 
@@ -1948,14 +1945,6 @@ class SpotifyMiniWindow(Gtk.Window):
                 self.queue_list_box.append(row)
 
         # 2. Currently Playing Track - IN THE CENTER
-        # In Glass the highlighted row and its status already identify the track.
-        self.now_playing_heading = Gtk.Label(label=t("now_playing"))
-        self.now_playing_heading.set_xalign(0.0)
-        self.now_playing_heading.add_css_class("queue-section-title")
-        self.now_playing_heading.set_margin_top(6)
-        self.now_playing_heading.set_visible(self.theme_name != themes.THEME_GLASS)
-        self.queue_list_box.append(self.now_playing_heading)
-
         self.curr_row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=10)
         self.curr_row.add_css_class("queue-current-row")
 

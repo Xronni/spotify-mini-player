@@ -3,6 +3,8 @@
 /* Theme tokens. themes.py overrides the native defaults from a higher-priority
    provider. The Spotify accent and glass highlights are independent of the palette. */
 @define-color smp_accent #1ed760;
+/* Small green labels need a darker ink on light surfaces, unlike filled buttons. */
+@define-color smp_accent_ink @smp_accent;
 @define-color smp_accent_hover #24f06e;
 @define-color smp_accent_active #17b34e;
 @define-color smp_accent_deep #1db954;
@@ -27,18 +29,26 @@ window.mini-player-window {
     background: transparent;
 }
 
-/* Translucent Glassmorphic Card (15% transparency) */
-.mini-player-card {
+/* Shared geometry: switching palettes must not resize the player or shift controls. */
+.player-surface,
+.mini-player-card,
+.offline-card {
+    border-radius: 28px;
+}
+
+.mini-player-card,
+.offline-card {
     background-color: transparent;
     background-image: linear-gradient(135deg, @smp_card_bg, @smp_card_bg2);
-    border-radius: 18px;
-    padding: 10px 14px 12px 14px;
     border: 1px solid @smp_card_border;
 }
 
+.mini-player-card { padding: 10px 14px 12px; }
+.offline-card { padding: 20px; }
+
 /* Top bar inside the card */
 .top-bar {
-    margin-bottom: 6px;
+    margin-bottom: 4px;
 }
 
 /* Real Spotify Logo in Top Left */
@@ -50,10 +60,7 @@ window.mini-player-window {
 
 /* Volume Control in Top Bar (Next to visualizer) */
 .vol-box {
-    padding: 2px 6px;
-    background-color: alpha(@smp_fg, 0.05);
-    border-radius: 9999px;
-    border: 1px solid alpha(@smp_fg, 0.08);
+    padding: 3px 7px;
     min-height: 24px;
 }
 
@@ -69,7 +76,7 @@ window.mini-player-window {
 }
 
 .vol-btn:hover {
-    color: @smp_accent;
+    color: @smp_accent_ink;
 }
 
 scale.vol-scale {
@@ -136,12 +143,12 @@ scale.vol-scale:active slider {
 }
 
 .icon-btn.pinned-active {
-    color: @smp_accent;
+    color: @smp_accent_ink;
     background-color: alpha(@smp_accent, 0.2);
 }
 
 .icon-btn.queue-active {
-    color: @smp_accent;
+    color: @smp_accent_ink;
     background-color: alpha(@smp_accent, 0.2);
 }
 
@@ -165,39 +172,35 @@ scale.vol-scale:active slider {
 
 /* Cover art */
 .cover-art-box {
-    min-width: 84px;
-    min-height: 84px;
-    border-radius: 14px;
-    border: 1px solid alpha(@smp_fg, 0.1);
+    min-width: 128px;
+    min-height: 128px;
+    border-radius: 18px;
+    border: 1px solid alpha(@smp_fg, 0.12);
     background-color: @smp_cover_bg;
-}
-
-.cover-picture {
-    min-width: 84px;
-    min-height: 84px;
-    border-radius: 14px;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.22);
+    margin-right: 4px;
 }
 
 /* Loading state while Spotify is being moved to a queue entry */
 .cover-loading-veil {
-    border-radius: 14px;
+    border-radius: 18px;
     background-color: @smp_veil;
 }
 
 .cover-loading-veil spinner {
-    color: @smp_accent;
+    color: @smp_accent_ink;
     min-width: 28px;
     min-height: 28px;
 }
 
 .track-artist.loading {
-    color: @smp_accent;
+    color: @smp_accent_ink;
     opacity: 0.85;
 }
 
 
 .queue-loading-spinner {
-    color: @smp_accent;
+    color: @smp_accent_ink;
     min-width: 16px;
     min-height: 16px;
 }
@@ -209,27 +212,40 @@ scale.seek-bar.loading,
 
 /* Track information */
 .track-title {
-    font-size: 13.5px;
+    font-size: 18px;
     font-weight: 700;
     color: @smp_fg;
-    letter-spacing: -0.2px;
+    letter-spacing: -0.5px;
 }
 
 .track-artist {
-    font-size: 11.5px;
+    font-size: 13px;
     font-weight: 500;
     color: @smp_fg_dim;
 }
 
 .time-label {
-    font-size: 10px;
+    font-size: 11px;
     font-weight: 500;
-    font-family: monospace, monospace;
+    font-family: sans-serif;
+    font-variant-numeric: tabular-nums;
     color: @smp_fg_muted;
 }
 
 /* Media Controls */
+.transport {
+    padding: 2px 6px;
+    border-radius: 25px;
+    background-image: linear-gradient(165deg, alpha(@smp_fg, 0.14), alpha(@smp_fg_soft, 0.05));
+    border: 1px solid;
+    border-color: alpha(@smp_fg, 0.28) alpha(@smp_fg, 0.14) alpha(@smp_fg, 0.10);
+    box-shadow: 0 3px 8px rgba(0,0,0,0.13);
+}
+
+.skip-btn { -gtk-icon-size: 21px; }
+
 .control-btn {
+    margin: 0 5px;
     border-radius: 9999px;
     min-width: 28px;
     min-height: 28px;
@@ -250,24 +266,26 @@ scale.seek-bar.loading,
 }
 
 .control-btn.active-control {
-    color: @smp_accent;
+    color: @smp_accent_ink;
     background-color: alpha(@smp_accent, 0.15);
 }
 
 .control-btn.active-control:hover {
-    color: @smp_accent_hover;
+    color: @smp_accent_ink;
     background-color: alpha(@smp_accent, 0.25);
 }
 
 /* Prominent Play / Pause Button */
 .play-btn {
+    -gtk-icon-size: 22px;
     border-radius: 9999px;
     min-width: 32px;
     min-height: 32px;
     padding: 4px;
     background-color: @smp_accent;
     color: @smp_on_accent;
-    border: 2px solid transparent;
+    border: 1px solid transparent;
+    box-shadow: 0 3px 8px rgba(0,0,0,0.17);
     transition: background-color 150ms ease, border-color 150ms ease;
 }
 
@@ -330,17 +348,16 @@ scale.seek-bar:hover slider {
 /* ========================================================================= */
 
 .queue-panel {
-    margin-top: 10px;
-    padding-top: 8px;
-    border-top: 1px solid alpha(@smp_fg, 0.08);
+    margin-top: 6px;
+    padding-top: 6px;
+    border-top: 1px solid alpha(@smp_fg, 0.15);
 }
 
 .queue-title {
-    font-size: 11px;
+    font-size: 15px;
     font-weight: 700;
-    color: @smp_icon;
-    text-transform: uppercase;
-    letter-spacing: 0.6px;
+    color: @smp_fg;
+    letter-spacing: -0.2px;
 }
 
 .queue-section-title {
@@ -355,7 +372,7 @@ scale.seek-bar:hover slider {
 
 
 .queue-header-spinner {
-    color: @smp_accent;
+    color: @smp_accent_ink;
     min-width: 16px;
     min-height: 16px;
     margin-right: 6px;
@@ -370,37 +387,36 @@ scale.seek-bar:hover slider {
 /* Currently Playing Track */
 .queue-current-row {
     padding: 7px 10px;
-    border-radius: 10px;
-    background-color: alpha(@smp_accent, 0.12);
-    border: 1px solid alpha(@smp_accent, 0.35);
-    margin-bottom: 6px;
+    border-radius: 14px;
+    background-color: alpha(@smp_fg, 0.08);
+    border: 1px solid;
+    border-color: alpha(@smp_fg, 0.16) alpha(@smp_fg, 0.06) alpha(@smp_fg, 0.04);
+    margin-bottom: 2px;
 }
 
 .queue-current-icon {
-    color: @smp_accent;
+    color: @smp_accent_ink;
     min-width: 16px;
     min-height: 16px;
 }
 
 .queue-current-title {
-    font-size: 12.5px;
+    font-size: 13px;
     font-weight: 700;
-    color: @smp_accent;
+    color: @smp_fg;
 }
 
 .queue-current-artist {
-    font-size: 11px;
+    font-size: 11.5px;
     font-weight: 500;
-    color: @smp_fg_soft;
+    color: @smp_fg_dim;
 }
 
 .queue-playing-badge {
     font-size: 9.5px;
     font-weight: 700;
-    color: @smp_accent;
-    background-color: alpha(@smp_accent, 0.2);
-    padding: 2px 7px;
-    border-radius: 9999px;
+    color: @smp_accent_ink;
+    padding-right: 5px;
     letter-spacing: 0.4px;
 }
 
@@ -427,30 +443,30 @@ scale.seek-bar:hover slider {
     font-size: 11px;
     font-weight: 600;
     color: @smp_fg_muted;
-    min-width: 32px;
+    min-width: 22px;
     font-variant-numeric: tabular-nums;
 }
 
 .queue-current-num {
-    color: @smp_accent;
+    color: @smp_accent_ink;
 }
 
 .queue-row:hover .queue-num {
-    color: @smp_accent;
+    color: @smp_accent_ink;
 }
 
 .queue-item-title {
-    font-size: 12px;
+    font-size: 13px;
     font-weight: 600;
     color: @smp_fg_strong;
 }
 
 .queue-row:hover .queue-item-title {
-    color: @smp_accent;
+    color: @smp_accent_ink;
 }
 
 .queue-item-artist {
-    font-size: 10.5px;
+    font-size: 11.5px;
     font-weight: 400;
     color: @smp_fg_dim;
 }
@@ -463,7 +479,7 @@ scale.seek-bar:hover slider {
 
 .queue-row:hover .queue-play-hint {
     opacity: 1;
-    color: @smp_accent;
+    color: @smp_accent_ink;
 }
 
 /* History Tracks Section (Ранее играли) */
@@ -496,7 +512,7 @@ scale.seek-bar:hover slider {
 }
 
 .queue-history-row:hover .queue-history-icon {
-    color: @smp_accent;
+    color: @smp_accent_ink;
     opacity: 1.0;
 }
 
@@ -507,7 +523,7 @@ scale.seek-bar:hover slider {
 }
 
 .queue-history-row:hover .queue-history-title {
-    color: @smp_accent;
+    color: @smp_accent_ink;
 }
 
 .queue-history-artist {
@@ -517,14 +533,6 @@ scale.seek-bar:hover slider {
 }
 
 /* Offline state */
-.offline-card {
-    background-color: transparent;
-    background-image: linear-gradient(135deg, @smp_card_bg, @smp_card_bg2);
-    border-radius: 18px;
-    padding: 20px;
-    border: 1px solid @smp_card_border;
-}
-
 .launch-btn {
     border-radius: 9999px;
     padding: 7px 20px;
@@ -540,42 +548,28 @@ scale.seek-bar:hover slider {
     background-color: @smp_accent_hover;
 }
 
-/* Release Version & Repo Link Badge */
-button.version-link,
-.version-link {
-    background-color: alpha(@smp_fg, 0.05);
-    border: 1px solid alpha(@smp_fg, 0.08);
+/* Release version / repository link */
+button.version-link {
+    background: transparent;
+    border: 1px solid transparent;
     border-radius: 9999px;
     padding: 2px 10px;
     margin: 0;
     min-height: 24px;
-    color: alpha(@smp_fg, 0.6);
+    transition: background-color 150ms ease;
+}
+
+button.version-link label {
+    color: @smp_fg_muted;
     font-size: 11px;
     font-weight: 500;
-    text-decoration: none;
-    transition: all 150ms ease;
 }
 
-button.version-link label,
-.version-link label {
-    color: alpha(@smp_fg, 0.6);
-    font-size: 11px;
-    font-weight: 500;
-    text-decoration: none;
+button.version-link:hover {
+    background-color: alpha(@smp_fg, 0.10);
 }
 
-button.version-link:hover,
-.version-link:hover {
-    background: alpha(@smp_accent, 0.12);
-    border-color: alpha(@smp_accent, 0.3);
-    color: @smp_accent;
-}
-
-button.version-link:hover label,
-.version-link:hover label {
-    color: @smp_accent;
-    text-decoration: none;
-}
+button.version-link:hover label { color: @smp_fg; }
 
 /* Queue entry picked by the user while Spotify is moved to it (defined last to win over hover) */
 .queue-row.queue-row-picked,
@@ -589,7 +583,7 @@ button.version-link:hover label,
 /* ========================================================================= */
 
 .icon-btn.picker-active {
-    color: @smp_accent;
+    color: @smp_accent_ink;
     background-color: alpha(@smp_accent, 0.2);
 }
 
@@ -653,7 +647,6 @@ button.swatch-glass {
    shadows on the rim: GTK's GL and Cairo renderers composite them differently. */
 .liquid-glass .player-surface,
 .liquid-glass .offline-card {
-    border-radius: 28px;
     background: rgba(25,25,29,0.88);
 }
 
@@ -664,7 +657,6 @@ button.swatch-glass {
 
 .liquid-glass .mini-player-card,
 .liquid-glass .offline-card {
-    border-radius: 28px;
     border-color: rgba(255,255,255,0.32) @smp_card_border rgba(255,255,255,0.13);
     background-image:
         radial-gradient(ellipse 32% 2px at 18% 0%, rgba(255,255,255,0.42), transparent),
@@ -676,92 +668,15 @@ button.swatch-glass {
 }
 
 .liquid-glass .mini-player-card { background-color: rgba(14,14,18,0.20); }
-.liquid-glass .top-bar { margin-bottom: 4px; }
-.liquid-glass button.version-link label { color: @smp_fg_muted; }
-
-.liquid-glass button.version-link,
-.liquid-glass .vol-box {
-    background: transparent;
-    border-color: transparent;
-}
-
-.liquid-glass button.version-link:hover {
-    background-color: alpha(@smp_fg, 0.10);
-}
-
-.liquid-glass .cover-art-box {
-    min-width: 128px;
-    min-height: 128px;
-    border-radius: 18px;
-    border-color: rgba(255,255,255,0.12);
-    box-shadow: 0 4px 12px rgba(0,0,0,0.22);
-    margin-right: 4px;
-}
-
-.liquid-glass .track-title {
-    font-size: 18px;
-    letter-spacing: -0.5px;
-}
-
-.liquid-glass .track-artist { font-size: 13px; }
-
-.liquid-glass .time-label {
-    font-size: 11px;
-    font-family: sans-serif;
-    font-variant-numeric: tabular-nums;
-}
-
-.liquid-glass .transport {
-    padding: 2px 6px;
-    border-radius: 25px;
-    background-image: linear-gradient(165deg, rgba(255,255,255,0.14), rgba(235,240,255,0.05));
-    border: 1px solid;
-    border-color: rgba(255,255,255,0.28) rgba(255,255,255,0.14) rgba(255,255,255,0.10);
-    box-shadow: 0 3px 8px rgba(0,0,0,0.13);
-}
-.liquid-glass .transport .control-btn { margin: 0 5px; }
-.liquid-glass .skip-btn { -gtk-icon-size: 21px; }
 
 .liquid-glass .play-btn {
-    -gtk-icon-size: 22px;
     color: @smp_fg;
-    border: 1px solid;
     border-color: rgba(255,255,255,0.55) rgba(255,255,255,0.19) rgba(255,255,255,0.28);
     background-color: rgba(255,255,255,0.18);
     background-image: linear-gradient(150deg, rgba(255,255,255,0.25), rgba(255,255,255,0) 60%);
-    box-shadow: 0 3px 8px rgba(0,0,0,0.17);
 }
 
 .liquid-glass .play-btn:hover { background-color: rgba(255,255,255,0.24); }
 .liquid-glass .play-btn:active { background-color: rgba(255,255,255,0.07); }
-
 .liquid-glass scale trough { background-color: rgba(255,255,255,0.24); }
 .liquid-glass scale highlight { background: @smp_fg_soft; }
-
-.liquid-glass .queue-panel {
-    margin-top: 6px;
-    padding-top: 6px;
-    border-top-color: rgba(255,255,255,0.15);
-}
-
-.liquid-glass .queue-title {
-    font-size: 15px;
-    text-transform: none;
-    letter-spacing: -0.2px;
-    color: @smp_fg;
-}
-
-.liquid-glass .queue-current-row {
-    border-radius: 14px;
-    border-color: rgba(255,255,255,0.16) rgba(255,255,255,0.06) rgba(255,255,255,0.04);
-    background-color: rgba(255,255,255,0.08);
-    margin-bottom: 2px;
-}
-
-.liquid-glass .queue-current-title,
-.liquid-glass .queue-item-title { font-size: 13px; }
-.liquid-glass .queue-current-title { color: @smp_fg; }
-.liquid-glass .queue-item-artist,
-.liquid-glass .queue-current-artist { color: @smp_fg_dim; font-size: 11.5px; }
-.liquid-glass .queue-num { min-width: 22px; }
-.liquid-glass .queue-playing-badge { background: none; padding: 0 5px 0 0; }

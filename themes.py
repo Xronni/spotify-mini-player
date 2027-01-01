@@ -5,7 +5,7 @@ style.css uses named `@define-color smp_*` tokens. Themes provide palettes
 of these tokens; ThemeManager keeps one extra CssProvider (above the app's own) that
 redefines them, so switching a theme never touches the stylesheet itself.
 
-The accent (Spotify green) is defined only in style.css and is never overridden by a theme.
+The Spotify green fill is fixed in style.css. Light mode darkens only the accent ink.
 """
 import colorsys
 
@@ -29,7 +29,7 @@ PALETTES = {
         "fg_strong": (244, 244, 245, 1.0),
         "fg_soft": (212, 212, 216, 1.0),
         "fg_dim": (161, 161, 170, 1.0),
-        "fg_muted": (113, 113, 122, 1.0),
+        "fg_muted": (147, 147, 155, 1.0),
         "icon": (142, 142, 147, 1.0),
         "knob": (255, 255, 255, 1.0),
         "eq_paused": (82, 82, 91, 1.0),
@@ -44,7 +44,8 @@ PALETTES = {
         "fg_strong": (39, 39, 42, 1.0),
         "fg_soft": (63, 63, 70, 1.0),
         "fg_dim": (82, 82, 91, 1.0),
-        "fg_muted": (113, 113, 122, 1.0),
+        "fg_muted": (97, 97, 106, 1.0),
+        "accent_ink": (0, 100, 46, 1.0),
         "icon": (82, 82, 91, 1.0),
         "knob": (255, 255, 255, 1.0),
         "eq_paused": (161, 161, 170, 1.0),
@@ -59,7 +60,7 @@ PALETTES = {
         "fg_strong": (230, 230, 230, 1.0),
         "fg_soft": (200, 200, 200, 1.0),
         "fg_dim": (150, 150, 150, 1.0),
-        "fg_muted": (102, 102, 102, 1.0),
+        "fg_muted": (139, 139, 139, 1.0),
         "icon": (130, 130, 130, 1.0),
         "knob": (240, 240, 240, 1.0),
         "eq_paused": (60, 60, 60, 1.0),
@@ -155,7 +156,7 @@ def cover_palette(colors):
         "fg_strong": _hls_color(h1, 0.95, st),
         "fg_soft": _hls_color(h1, 0.86, st),
         "fg_dim": _hls_color(h1, 0.74, st),
-        "fg_muted": _hls_color(h1, 0.60, st),
+        "fg_muted": _hls_color(h1, 0.69, st),
         "icon": _hls_color(h1, 0.70, st),
         "knob": (255, 255, 255, 1.0),
         "eq_paused": _hls_color(h1, 0.38, st),
