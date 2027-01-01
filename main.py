@@ -669,6 +669,7 @@ class SpotifyMiniWindow(Gtk.Window):
         left_box.add_css_class("audio-toolbar")
 
         logo_pic = Gtk.Image.new_from_file(APP_LOGO_PATH)
+        logo_pic.add_css_class("app-logo")
         logo_pic.set_pixel_size(18)
         logo_pic.set_can_target(False)
         left_box.append(logo_pic)

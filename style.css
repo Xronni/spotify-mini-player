@@ -7,7 +7,6 @@
 @define-color smp_accent_ink @smp_accent;
 @define-color smp_accent_hover #24f06e;
 @define-color smp_accent_active #17b34e;
-@define-color smp_accent_deep #1db954;
 @define-color smp_on_accent #000000;
 
 @define-color smp_card_bg rgba(18, 18, 22, 0.85);
@@ -301,7 +300,7 @@ scale.seek-bar:hover trough {
 }
 
 scale.seek-bar highlight {
-    background: linear-gradient(90deg, @smp_accent_deep 0%, @smp_accent 100%);
+    background: @smp_accent;
     border-radius: 9999px;
 }
 
@@ -557,6 +556,7 @@ scale.seek-bar:hover slider {
     background-position: left top;
     background-repeat: no-repeat;
 }
+.liquid-glass .app-logo { filter: brightness(0) invert(1); }
 .liquid-glass scale trough { background-color: rgba(255,255,255,0.24); }
 .liquid-glass scale highlight { background: @smp_fg_soft; }
 .liquid-glass .queue-current-num,
