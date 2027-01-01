@@ -14,9 +14,8 @@ from gi.repository import Gtk, Gdk, GdkPixbuf, GLib, Adw
 THEME_LIGHT = "light"
 THEME_NATIVE = "native"
 THEME_BLACK = "black"
-THEME_COVER = "cover"
 THEME_GLASS = "glass"
-THEMES = (THEME_LIGHT, THEME_NATIVE, THEME_BLACK, THEME_COVER, THEME_GLASS)
+THEMES = (THEME_LIGHT, THEME_NATIVE, THEME_BLACK, THEME_GLASS)
 DEFAULT_THEME = THEME_NATIVE
 
 # Token -> (r, g, b, a) with r/g/b in 0..255 and a in 0..1
@@ -30,7 +29,6 @@ PALETTES = {
         "fg_soft": (212, 212, 216, 1.0),
         "fg_dim": (161, 161, 170, 1.0),
         "fg_muted": (147, 147, 155, 1.0),
-        "icon": (142, 142, 147, 1.0),
         "knob": (255, 255, 255, 1.0),
         "eq_paused": (82, 82, 91, 1.0),
         "cover_bg": (0, 0, 0, 0.3),
@@ -46,7 +44,6 @@ PALETTES = {
         "fg_dim": (82, 82, 91, 1.0),
         "fg_muted": (97, 97, 106, 1.0),
         "accent_ink": (0, 100, 46, 1.0),
-        "icon": (82, 82, 91, 1.0),
         "knob": (255, 255, 255, 1.0),
         "eq_paused": (161, 161, 170, 1.0),
         "cover_bg": (0, 0, 0, 0.06),
@@ -61,7 +58,6 @@ PALETTES = {
         "fg_soft": (200, 200, 200, 1.0),
         "fg_dim": (150, 150, 150, 1.0),
         "fg_muted": (139, 139, 139, 1.0),
-        "icon": (130, 130, 130, 1.0),
         "knob": (240, 240, 240, 1.0),
         "eq_paused": (60, 60, 60, 1.0),
         "cover_bg": (14, 14, 14, 1.0),
@@ -71,6 +67,13 @@ PALETTES = {
 
 TRANSITION_MS = 420
 TRANSITION_STEP_MS = 30
+
+
+def saved_theme(name):
+    """Keep the artwork-based look for users of the retired cover theme."""
+    if name == "cover":
+        return THEME_GLASS
+    return name if name in THEMES else DEFAULT_THEME
 
 
 def _hls_color(h, l, s, a=1.0):
@@ -139,32 +142,6 @@ def extract_cover_colors(path, sample=32):
     return primary, secondary
 
 
-def cover_palette(colors):
-    """Builds a dark palette tinted by the cover's colours (the accent stays Spotify green)."""
-    if not colors:
-        return dict(PALETTES[THEME_NATIVE])
-    (h1, _l1, s1), (h2, _l2, s2) = colors
-    # Keep the tint rich but never neon; monochrome covers stay close to neutral.
-    s1 = min(s1, 0.62)
-    s2 = min(s2, 0.62)
-    st = min(s1, 0.35)  # text tint
-    return {
-        "card_bg": _hls_color(h1, 0.15, s1, 0.92),
-        "card_bg2": _hls_color(h2, 0.08, s2, 0.92),
-        "card_border": _hls_color(h1, 0.55, s1, 0.28),
-        "fg": (255, 255, 255, 1.0),
-        "fg_strong": _hls_color(h1, 0.95, st),
-        "fg_soft": _hls_color(h1, 0.86, st),
-        "fg_dim": _hls_color(h1, 0.74, st),
-        "fg_muted": _hls_color(h1, 0.69, st),
-        "icon": _hls_color(h1, 0.70, st),
-        "knob": (255, 255, 255, 1.0),
-        "eq_paused": _hls_color(h1, 0.38, st),
-        "cover_bg": _hls_color(h1, 0.06, s1, 0.5),
-        "veil": _hls_color(h1, 0.06, s1, 0.62),
-    }
-
-
 def glass_palette(colors):
     """Smoked glass. Don't invent a colour for monochrome artwork."""
     def tint(color):
@@ -182,7 +159,6 @@ def glass_palette(colors):
         "fg_soft": (248, 248, 248, 1.0),
         "fg_dim": (233, 233, 236, 0.95),
         "fg_muted": (222, 222, 226, 0.94),
-        "icon": (248, 248, 248, 0.85),
         "accent": (255, 255, 255, 1.0),
         "accent_ink": (250, 250, 250, 1.0),
         "eq_paused": (230, 230, 232, 1.0),
@@ -207,7 +183,7 @@ def _lerp_palette(src, dst, t):
 
 class ThemeManager:
     def __init__(self, theme=DEFAULT_THEME):
-        self.theme = theme if theme in THEMES else DEFAULT_THEME
+        self.theme = saved_theme(theme)
         self._provider = Gtk.CssProvider()
         Gtk.StyleContext.add_provider_for_display(
             Gdk.Display.get_default(),
@@ -229,9 +205,11 @@ class ThemeManager:
     def set_theme(self, theme):
         if theme not in THEMES or theme == self.theme:
             return False
+        # Commit text, controls and background together, including hidden queue rows.
+        # Only artwork changes within Glass need colour interpolation.
         self.theme = theme
         self._apply_scheme()
-        self._set_target(self._target_palette(), animate=True)
+        self._set_target(self._target_palette(), animate=False)
         return True
 
     def set_cover(self, path):
@@ -239,7 +217,7 @@ class ThemeManager:
         if path == self._cover_path:
             return
         self._cover_path = path
-        if self.theme in (THEME_COVER, THEME_GLASS):
+        if self.theme == THEME_GLASS:
             self._set_target(self._target_palette(), animate=True)
 
     # --- internals --------------------------------------------------------------------------
@@ -249,16 +227,15 @@ class ThemeManager:
         Adw.StyleManager.get_default().set_color_scheme(scheme)
 
     def _target_palette(self):
-        if self.theme not in (THEME_COVER, THEME_GLASS):
+        if self.theme != THEME_GLASS:
             return PALETTES[self.theme]
         path = self._cover_path
-        # Cache the sample, not the palette: both styles can use the same artwork.
         if path and path not in self._cover_cache:
             if len(self._cover_cache) > 64:
                 self._cover_cache.clear()
             self._cover_cache[path] = extract_cover_colors(path)
         colors = self._cover_cache.get(path)
-        return glass_palette(colors) if self.theme == THEME_GLASS else cover_palette(colors)
+        return glass_palette(colors)
 
     def _load(self, palette):
         css = palette_to_css(palette)

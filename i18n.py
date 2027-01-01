@@ -51,7 +51,6 @@ MESSAGES = {
         "theme_light": "Light",
         "theme_native": "Native",
         "theme_black": "Black",
-        "theme_cover": "From cover",
         "theme_glass": "Liquid Glass",
     },
     "ru": {
@@ -97,7 +96,6 @@ MESSAGES = {
         "theme_light": "Светлый",
         "theme_native": "Нативный",
         "theme_black": "Чёрный",
-        "theme_cover": "По обложке",
         "theme_glass": "Жидкое стекло",
     },
     "de": {
@@ -143,7 +141,6 @@ MESSAGES = {
         "theme_light": "Hell",
         "theme_native": "Nativ",
         "theme_black": "Schwarz",
-        "theme_cover": "Nach Cover",
         "theme_glass": "Flüssigglas",
     },
     "es": {
@@ -189,7 +186,6 @@ MESSAGES = {
         "theme_light": "Claro",
         "theme_native": "Nativo",
         "theme_black": "Negro",
-        "theme_cover": "Según portada",
         "theme_glass": "Cristal líquido",
     },
     "fr": {
@@ -235,7 +231,6 @@ MESSAGES = {
         "theme_light": "Clair",
         "theme_native": "Natif",
         "theme_black": "Noir",
-        "theme_cover": "Selon la pochette",
         "theme_glass": "Verre liquide",
     }
 }

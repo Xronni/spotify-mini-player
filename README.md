@@ -37,7 +37,7 @@
 * 👁️ **Intelligent OSD HUD Mode:** Pops up smoothly when tracks change or media keys are pressed, and fades out automatically after 3.5 seconds. Automatically hides when Spotify Desktop is in focus to avoid screen clutter.
 * 📌 **Always-on-Top Pinning:** Pin button keeps the player always visible above other windows.
 * 🌍 **Seamless Auto-Localization (i18n):** Automatically detects Spotify's active UI language (`ru`, `en`, `de`, `es`, `fr`) and auto-restarts instantly on language change.
-* 🎨 **Switchable Styles:** The palette button opens five styles: Light, Native (default), matte Black, From cover and **Liquid Glass**. All five share the same 128×128 artwork, floating controls and compact queue. From cover tints the card; Liquid Glass blurs the artwork behind the controls. Your choice is saved.
+* 🎨 **Switchable Styles:** The palette button slides four colour swatches into the GitHub pill: Light, Native (default), matte Black and **Liquid Glass**. Click again to bring back the project link. All styles share the same controls, 128×128 artwork and compact queue. Only Liquid Glass blurs the artwork behind the controls. Your choice is saved.
 * 🫧 **Glassmorphism Aesthetic:** Dark frosted glass theme (`rgba(18, 18, 22, 0.85)`), animated audio visualizer bars, and smooth revealer animations.
 
 ---
@@ -111,7 +111,7 @@ sudo apt install -f  # automatically install dependencies if needed
 * 👁️ **Умный OSD HUD режим:** Плавное всплывание при переключении треков или паузе глобальными горячими клавишами. Автоскрытие через 3.5 секунды. Автоматически скрывается, когда развернуто основное окно Spotify.
 * 📌 **Закрепление поверх всех окон (Pin):** Фиксация мини-плеера на экране в любой удобной позиции.
 * 🌍 **Автоматическая локализация (i18n):** Распознавание языка интерфейса Spotify (`ru`, `en`, `de`, `es`, `fr`) с мгновенным автоперезапуском при смене языка в настройках Spotify.
-* 🎨 **Переключаемые стили:** Кнопка-палитра открывает пять стилей: «Светлый», «Нативный» (по умолчанию), матовый «Чёрный», «По обложке» и **«Жидкое стекло»**. Во всех пяти стилях одинаковая компоновка: обложка 128×128, плавающая панель управления и компактная очередь. Стиль «По обложке» тонирует карточку, а «Жидкое стекло» размывает обложку на фоне. Выбор запоминается.
+* 🎨 **Переключаемые стили:** По нажатию на кнопку палитры вместо ссылки на GitHub выезжает панель с четырьмя темами: «Светлый», «Нативный» (по умолчанию), матовый «Чёрный» и **«Жидкое стекло»**. Повторное нажатие возвращает ссылку. Во всех темах одинаковые кнопки, обложка 128×128 и компактная очередь. Только «Жидкое стекло» размывает обложку на фоне. Выбор сохраняется.
 * 🫧 **Стильный дизайн (Glassmorphism):** Полупрозрачное матовое стекло, тонкие границы, акцентная анимация частот и плавное раскрытие очереди.
 
 ---

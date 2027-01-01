@@ -530,8 +530,7 @@ class SpotifyMiniWindow(Gtk.Window):
                     data = json.load(f)
                     self.saved_x = data.get("x")
                     self.saved_y = data.get("y")
-                    if data.get("theme") in themes.THEMES:
-                        self.theme_name = data["theme"]
+                    self.theme_name = themes.saved_theme(data.get("theme"))
                     self.is_pinned = False  # Reset pin state on restart as requested
             except Exception as e:
                 print(f"Failed to load config: {e}")
@@ -550,8 +549,8 @@ class SpotifyMiniWindow(Gtk.Window):
             print(f"Failed to save config: {e}")
 
     def _icon_name(self, name):
-        # Never shadow desktop icons: our bundled names are local to Liquid Glass.
-        if self.theme_name == themes.THEME_GLASS and self._icons.has_icon(f"smp-{name}"):
+        # All styles share the same shapes; GTK recolours the symbolic icons.
+        if self._icons.has_icon(f"smp-{name}"):
             return f"smp-{name}"
         if name == "external-link-symbolic" and not self._icons.has_icon(name):
             if self._icons.has_icon("adw-external-link-symbolic"):
@@ -560,8 +559,6 @@ class SpotifyMiniWindow(Gtk.Window):
         return name
 
     def _set_button_icon(self, button, name):
-        # Keep the logical name, including the live playback/volume/repeat state.
-        self._button_icons[button] = name
         button.set_icon_name(self._icon_name(name))
 
     def _icon_button(self, name):
@@ -578,30 +575,21 @@ class SpotifyMiniWindow(Gtk.Window):
         button.update_property([Gtk.AccessibleProperty.LABEL], [description])
         button.connect("clicked", open_github_repo)
 
-        # Reserve the wider label in both styles so the toolbar never shifts.
-        content = Gtk.Stack()
-        content.set_halign(Gtk.Align.CENTER)
-        content.add_named(Gtk.Label(label=f"v{APP_VERSION} • GitHub"), "text")
-        # Official white project link mark: https://brand.github.com/foundations/logo
-        mark_path = os.path.join(ICON_DIR, "GitHub_Invertocat_White.svg")
-        if os.path.isfile(mark_path):
-            badge = Gtk.Box(spacing=8, halign=Gtk.Align.CENTER)
-            badge.add_css_class("github-badge")
-            mark = Gtk.Image.new_from_file(mark_path)
-            mark.set_pixel_size(16)
-            badge.append(mark)
-            badge.append(Gtk.Label(label=f"v{APP_VERSION}"))
-            content.add_named(badge, "glass")
-        button.set_child(content)
+        badge = Gtk.Box(spacing=8, halign=Gtk.Align.CENTER)
+        # Official project link marks: https://brand.github.com/foundations/logo
+        mark = Gtk.Image(pixel_size=16)
+        badge.append(mark)
+        badge.append(Gtk.Label(label=f"v{APP_VERSION}"))
+        button.set_child(badge)
+        self._github_marks.append(mark)
         return button
 
     def _build_ui(self):
         self._icons = Gtk.IconTheme.get_for_display(self.get_display())
         if ICON_DIR not in self._icons.get_search_path():
             self._icons.add_search_path(ICON_DIR)
-        self._button_icons = {}
-        self._queue_icons = {}
 
+        self._github_marks = []
         self.handle = Gtk.WindowHandle()
         self.set_child(self.handle)
 
@@ -684,18 +672,17 @@ class SpotifyMiniWindow(Gtk.Window):
         spacer1.set_valign(Gtk.Align.CENTER)
         top_bar.append(spacer1)
 
+        # Slide within one clipped capsule. Both pages are measured up front;
+        # the toolbar stays put even when the version label changes width.
         self.version_btn = self._build_version_button()
-        self.version_btn.set_valign(Gtk.Align.CENTER)
-        self.version_btn.set_margin_start(10)
-        self.version_btn.set_margin_end(10)
-
-        # The theme picker swaps in for the version badge while it is open
         self.center_stack = Gtk.Stack()
-        self.center_stack.set_transition_type(Gtk.StackTransitionType.CROSSFADE)
-        self.center_stack.set_transition_duration(150)
+        self.center_stack.add_css_class("style-switcher")
+        self.center_stack.set_overflow(Gtk.Overflow.HIDDEN)
+        self.center_stack.set_transition_type(Gtk.StackTransitionType.SLIDE_LEFT_RIGHT)
+        self.center_stack.set_transition_duration(240)
         self.center_stack.set_valign(Gtk.Align.CENTER)
-        # Reserve the wider child so opening the five-swatch picker never shifts the window.
         self.center_stack.set_hhomogeneous(True)
+        self.center_stack.set_vhomogeneous(True)
         self.center_stack.add_named(self.version_btn, "version")
         self.center_stack.add_named(self._build_theme_picker(), "themes")
         self.center_stack.set_visible_child_name("version")
@@ -1005,7 +992,7 @@ class SpotifyMiniWindow(Gtk.Window):
         self._update_theme_ui()
 
     def _build_theme_picker(self):
-        picker = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=2)
+        picker = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=4)
         picker.add_css_class("theme-picker")
         picker.set_valign(Gtk.Align.CENTER)
         picker.set_halign(Gtk.Align.CENTER)
@@ -1014,7 +1001,6 @@ class SpotifyMiniWindow(Gtk.Window):
             sw = Gtk.Button()
             sw.add_css_class("theme-swatch")
             sw.add_css_class(f"swatch-{name}")
-            sw.set_size_request(16, 16)
             sw.set_valign(Gtk.Align.CENTER)
             sw.set_cursor_from_name("pointer")
             sw.connect("clicked", lambda b, n=name: self._on_theme_selected(n))
@@ -1048,19 +1034,20 @@ class SpotifyMiniWindow(Gtk.Window):
             self.add_css_class("liquid-glass")
         else:
             self.remove_css_class("liquid-glass")
-        for button in (self.version_btn, self.off_version_btn):
-            content = button.get_child()
-            use_mark = glass and content.get_child_by_name("glass") is not None
-            content.set_visible_child_name("glass" if use_mark else "text")
-        for button, name in self._button_icons.items():
-            button.set_icon_name(self._icon_name(name))
-        for image, name in self._queue_icons.items():
-            image.set_from_icon_name(self._icon_name(name))
-        self._sync_queue_status()
-        if hasattr(self, "theme_btn"):
-            self.theme_btn.set_tooltip_text(t("theme_tooltip", name=t(f"theme_{self.theme_name}")))
-        for name, sw in getattr(self, "theme_swatches", {}).items():
-            sw.set_tooltip_text(t(f"theme_{name}"))
+        light = self.theme_name == themes.THEME_LIGHT
+        colour = "Black" if light else "White"
+        path = os.path.join(ICON_DIR, f"GitHub_Invertocat_{colour}.svg")
+        for mark in self._github_marks:
+            if not os.path.isfile(path):
+                mark.set_from_icon_name(self._icon_name("external-link-symbolic"))
+            elif mark.props.file != path:
+                mark.set_from_file(path)
+        self.theme_btn.set_tooltip_text(t("theme_tooltip", name=t(f"theme_{self.theme_name}")))
+        for name, sw in self.theme_swatches.items():
+            label = t(f"theme_{name}")
+            sw.set_tooltip_text(label)
+            sw.update_property([Gtk.AccessibleProperty.LABEL], [label])
+            sw.update_state([Gtk.AccessibleState.SELECTED], [name == self.theme_name])
             if name == self.theme_name:
                 sw.add_css_class("selected")
             else:
@@ -1891,9 +1878,7 @@ class SpotifyMiniWindow(Gtk.Window):
         return False
 
     def _queue_icon(self, name):
-        image = Gtk.Image.new_from_icon_name(self._icon_name(name))
-        self._queue_icons[image] = name
-        return image
+        return Gtk.Image.new_from_icon_name(self._icon_name(name))
 
     def _do_rebuild_queue_ui(self, order_changed=False):
         """Actual queue rebuild logic — always called via idle_add after spinner is shown."""
@@ -1908,7 +1893,6 @@ class SpotifyMiniWindow(Gtk.Window):
             self.queue_list_box.remove(child)
 
         self.curr_row = None
-        self._queue_icons.clear()
         self._queue_rows = {}  # uri -> (row, hint icon), used to animate a picked entry
         is_loop = getattr(self.mpris, "loop_status", "Playlist") != "None"
         past_tracks = self.queue_mgr.get_past_tracks(limit=40, loop=is_loop)
@@ -2609,6 +2593,9 @@ class SpotifyMiniWindow(Gtk.Window):
         self.set_visible(False)
 
     def _on_key_pressed(self, controller, keyval, keycode, state):
+        if keyval == Gdk.KEY_Escape and self.center_stack.get_visible_child_name() == "themes":
+            self._close_theme_picker()
+            return True
         if (state & Gdk.ModifierType.CONTROL_MASK) and (keyval in (Gdk.KEY_q, Gdk.KEY_Q)):
             self._on_quit_app()
             return True

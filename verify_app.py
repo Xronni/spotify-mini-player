@@ -147,6 +147,12 @@ def test_themes():
         from i18n import MESSAGES
         import themes
 
+        report("Four player styles", themes.THEMES == ("light", "native", "black", "glass"))
+        report("Saved style compatibility",
+               themes.saved_theme("cover") == themes.THEME_GLASS
+               and themes.saved_theme(None) == themes.DEFAULT_THEME
+               and all(themes.saved_theme(name) == name for name in themes.THEMES))
+
         missing = [f"{lang}: {name}" for lang, labels in MESSAGES.items()
                    for name in themes.THEMES if not labels.get(f"theme_{name}")]
         report("Theme picker translations", not missing, ", ".join(missing))
@@ -173,10 +179,11 @@ def test_themes():
         symbols = list(actions.glob("smp-*-symbolic.svg"))
         for path in symbols:
             GdkPixbuf.Pixbuf.new_from_file_at_scale(str(path), 24, 24, True)
-        report("Liquid Glass control icons", len(symbols) >= 20, f"{len(symbols)} SVGs loaded")
-        mark = Path(APP_DIR) / "assets/icons/GitHub_Invertocat_White.svg"
-        badge = GdkPixbuf.Pixbuf.new_from_file_at_scale(str(mark), 16, 16, True)
-        report("GitHub project link icon", badge.get_width() == 16)
+        report("Shared player icons", len(symbols) >= 20, f"{len(symbols)} SVGs loaded")
+        for colour in ("Black", "White"):
+            mark = Path(APP_DIR) / f"assets/icons/GitHub_Invertocat_{colour}.svg"
+            badge = GdkPixbuf.Pixbuf.new_from_file_at_scale(str(mark), 16, 16, True)
+            report(f"GitHub project link icon ({colour})", badge.get_width() == 16)
     except Exception as e:
         report("Visual Themes", False, str(e))
 
