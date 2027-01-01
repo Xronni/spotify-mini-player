@@ -392,7 +392,7 @@ def is_pointer_over_window(xid, width=None, height=None):
             h = h_ret.value if geom_res != 0 else 450
 
         x11.XCloseDisplay(disp)
-        return (0 <= wx.value <= w) and (0 <= wy.value <= h)
+        return (0 <= wx.value < w) and (0 <= wy.value < h)
     except Exception:
         return False
 
@@ -450,6 +450,39 @@ def set_window_motif_hints(xid):
         x11.XCloseDisplay(disp)
     except Exception as e:
         print(f"Failed to set motif hints: {e}")
+
+
+class _XRectangle(ctypes.Structure):
+    _fields_ = [("x", ctypes.c_short), ("y", ctypes.c_short),
+                ("width", ctypes.c_ushort), ("height", ctypes.c_ushort)]
+
+
+def _set_x11_input_rect(surface, width, height):
+    """Leave the transparent space below a closed drawer click-through."""
+    # XShape works even on installations without PyGObject's cairo.Region bridge.
+    try:
+        x11 = _typed_x11()
+        combine = ctypes.CDLL('libXext.so.6').XShapeCombineRectangles
+    except (OSError, AttributeError):
+        return False
+    combine.argtypes = [ctypes.c_void_p, ctypes.c_ulong, ctypes.c_int, ctypes.c_int,
+                        ctypes.c_int, ctypes.POINTER(_XRectangle), ctypes.c_int,
+                        ctypes.c_int, ctypes.c_int]
+    combine.restype = None
+    display = surface.get_display()
+    display.flush()
+    connection = x11.XOpenDisplay(display.get_name().encode())
+    if not connection:
+        return False
+    try:
+        scale = surface.get_scale_factor()
+        rect = _XRectangle(0, 0, width * scale, height * scale)
+        # ShapeInput, ShapeSet, Unsorted. Do not change the backing pixmap.
+        combine(connection, surface.get_xid(), 2, 0, 0, ctypes.byref(rect), 1, 0, 0)
+        return True
+    finally:
+        x11.XCloseDisplay(connection)
+
 
 class SpotifyMiniWindow(Gtk.Window):
     def __init__(self, *args, **kwargs):
@@ -1002,6 +1035,59 @@ class SpotifyMiniWindow(Gtk.Window):
         self.stack.add_named(offline_box, "offline")
         self.queue_status_label = None
         self._update_theme_ui()
+        self._setup_drawer_canvas()
+
+    def _setup_drawer_canvas(self):
+        # Mutter can present the new 449px buffer in the previous 206px frame
+        # for one refresh. On composited X11 keep the buffer constant instead.
+        display = self.get_display()
+        self._fixed_canvas = (isinstance(display, GdkX11.X11Display)
+                              and display.is_composited() and display.is_rgba()
+                              and display.supports_input_shapes())
+        if not self._fixed_canvas:
+            return
+        self.motion.set_valign(Gtk.Align.START)
+        width = self.motion.measure(Gtk.Orientation.HORIZONTAL, -1)[0]
+        self._compact_height = self.motion.measure(Gtk.Orientation.VERTICAL, width)[0]
+        panel = self.queue_revealer.get_child()
+        self._drawer_height = panel.measure(Gtk.Orientation.VERTICAL, width)[0]
+        self.handle.set_size_request(-1, self._compact_height + self._drawer_height)
+        self.connect("realize", self._setup_canvas_surface)
+
+    def _setup_canvas_surface(self, window):
+        surface = self.get_surface()
+        self._input_rect = None
+        surface.connect_after("compute-size", self._canvas_extents)
+        surface.connect_after("layout", self._update_canvas_input)
+
+    def _canvas_extents(self, surface, size):
+        # Tell the window manager that the unused space isn't part of the HUD.
+        if self._fixed_canvas:
+            bottom = 0 if self.queue_revealer.get_reveal_child() else self._drawer_height
+            size.set_shadow_width(0, 0, 0, bottom)
+
+    def _update_canvas_input(self, surface, width, height):
+        if not self._fixed_canvas or width <= 1:
+            return
+        visible = height if self.queue_revealer.get_reveal_child() else self._compact_height
+        rect = (width, visible, surface.get_scale_factor())
+        if self._input_rect == rect:
+            return
+        if _set_x11_input_rect(surface, width, visible):
+            self._input_rect = rect
+        else:
+            # Never keep an invisible input blocker if shape support fails.
+            self._fixed_canvas = False
+            self.motion.set_valign(Gtk.Align.FILL)
+            self.handle.set_size_request(-1, -1)
+            self.set_default_size(520, 185)
+
+    def _pointer_inside_player(self, xid):
+        scale = self.get_scale_factor()
+        height = self.get_height()
+        if self._fixed_canvas and not self.queue_revealer.get_reveal_child():
+            height = self._compact_height
+        return is_pointer_over_window(xid, self.get_width() * scale, height * scale)
 
     def _build_theme_picker(self):
         picker = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=4)
@@ -1287,7 +1373,10 @@ class SpotifyMiniWindow(Gtk.Window):
             GLib.idle_add(self._check_open_queue)
         else:
             self.queue_revealer.set_reveal_child(False)
-            self.set_default_size(520, 185)
+            if not self._fixed_canvas:
+                self.set_default_size(520, 185)
+        if self._fixed_canvas and self.get_realized():
+            self._update_canvas_input(self.get_surface(), self.get_width(), self.get_height())
 
     def _check_open_queue(self):
         if self.is_queue_open and self.get_mapped() and not self.motion.moving and not self._is_navigating():
@@ -2220,7 +2309,7 @@ class SpotifyMiniWindow(Gtk.Window):
 
             # Check if pointer physically left the window to fix stuck is_hovered
             if self.get_visible() and not self.is_pinned:
-                pointer_inside = is_pointer_over_window(my_xid, self.get_width(), self.get_height())
+                pointer_inside = self._pointer_inside_player(my_xid)
                 if not pointer_inside:
                     if self.is_hovered:
                         self.is_hovered = False
@@ -2519,7 +2608,7 @@ class SpotifyMiniWindow(Gtk.Window):
             set_window_always_above(xid, True)
             if self.saved_x is not None and self.saved_y is not None:
                 move_window_to(xid, self.saved_x, self.saved_y)
-            if not is_pointer_over_window(xid, self.get_width(), self.get_height()):
+            if not self._pointer_inside_player(xid):
                 self.is_hovered = False
 
         if not self.is_pinned:
