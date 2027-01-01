@@ -644,82 +644,124 @@ button.swatch-cover {
 }
 
 button.swatch-glass {
-    background-color: #406aaa;
+    background-color: #555860;
     background-image: radial-gradient(circle at 30% 20%, white, transparent 38%),
-                      linear-gradient(145deg, #a4efff, #4776b6 52%, #d0c3ff);
+                      linear-gradient(145deg, #f8fbff, #717580 52%, #d7dce5);
 }
 
-/* Liquid Glass. Compose reflections inside the card: GTK cannot rely on a
-   compositor blurring the desktop behind a transparent X11 window. */
+/* Liquid Glass: a blurred copy of the artwork below the controls. Avoid inset
+   shadows on the rim: GTK's GL and Cairo renderers composite them differently. */
+.liquid-glass .player-surface,
+.liquid-glass .offline-card {
+    border-radius: 28px;
+    background: rgba(25,25,29,0.88);
+}
+
+.liquid-glass .glass-art {
+    filter: blur(26px);
+    opacity: 0.30;
+}
+
 .liquid-glass .mini-player-card,
 .liquid-glass .offline-card {
     border-radius: 28px;
-    border-color: @smp_card_border;
-    background-color: rgba(18, 27, 44, 0.81);
+    border-color: rgba(255,255,255,0.32) @smp_card_border rgba(255,255,255,0.13);
     background-image:
-        radial-gradient(ellipse 32% 4px at 14% 0%, rgba(255,255,255,0.58), transparent),
-        radial-gradient(ellipse 28% 5px at 85% 100%, rgba(227,247,255,0.40), transparent),
-        linear-gradient(155deg, rgba(255,255,255,0.21), rgba(255,255,255,0) 33%,
-                                rgba(165,210,255,0) 71%, rgba(165,210,255,0.22)),
-        radial-gradient(ellipse at 2% 74%, @smp_card_bg, alpha(@smp_card_bg, 0) 61%),
-        radial-gradient(ellipse at 94% 0%, @smp_card_bg2, alpha(@smp_card_bg2, 0) 65%);
-    box-shadow: inset 1px 1px 1px rgba(255,255,255,0.58),
-                inset -1px -1px 1px rgba(219,238,255,0.32),
-                inset 0 0 9px rgba(225,243,255,0.15);
+        radial-gradient(ellipse 32% 2px at 18% 0%, rgba(255,255,255,0.42), transparent),
+        radial-gradient(ellipse 28% 2px at 82% 100%, rgba(255,255,255,0.28), transparent),
+        linear-gradient(145deg, rgba(255,255,255,0.14), rgba(255,255,255,0) 40%,
+                                rgba(255,255,255,0) 78%, rgba(255,255,255,0.06)),
+        radial-gradient(ellipse at 2% 20%, @smp_card_bg, alpha(@smp_card_bg, 0) 65%),
+        radial-gradient(ellipse at 100% 85%, @smp_card_bg2, alpha(@smp_card_bg2, 0) 74%);
 }
 
-.liquid-glass .vol-box,
-.liquid-glass .theme-picker,
+.liquid-glass .mini-player-card { background-color: rgba(14,14,18,0.20); }
+.liquid-glass .top-bar { margin-bottom: 4px; }
+.liquid-glass button.version-link label { color: @smp_fg_muted; }
+
 .liquid-glass button.version-link,
-.liquid-glass .transport {
-    border-radius: 9999px;
-    background-color: rgba(10,18,33,0.24);
-    background-image: linear-gradient(170deg, rgba(255,255,255,0.19), rgba(235,245,255,0.06));
-    box-shadow: inset 0 1px rgba(255,255,255,0.32),
-                inset 0 -1px rgba(255,255,255,0.12), 0 3px 7px rgba(0,8,24,0.14);
-}
-
-.liquid-glass button.version-link label {
-    color: @smp_fg_dim;
+.liquid-glass .vol-box {
+    background: transparent;
+    border-color: transparent;
 }
 
 .liquid-glass button.version-link:hover {
-    background-color: rgba(4,28,30,0.65);
-}
-
-.liquid-glass button.version-link:hover label {
-    color: @smp_accent;
+    background-color: alpha(@smp_fg, 0.10);
 }
 
 .liquid-glass .cover-art-box {
-    border-color: rgba(255,255,255,0.36);
-    box-shadow: 0 4px 12px rgba(0,8,26,0.30);
+    min-width: 128px;
+    min-height: 128px;
+    border-radius: 18px;
+    border-color: rgba(255,255,255,0.12);
+    box-shadow: 0 4px 12px rgba(0,0,0,0.22);
+    margin-right: 4px;
 }
 
-.liquid-glass .track-title,
-.liquid-glass .track-artist,
+.liquid-glass .track-title {
+    font-size: 18px;
+    letter-spacing: -0.5px;
+}
+
+.liquid-glass .track-artist { font-size: 13px; }
+
 .liquid-glass .time-label {
-    text-shadow: 0 1px 3px rgba(0,8,24,0.45);
+    font-size: 11px;
+    font-family: sans-serif;
+    font-variant-numeric: tabular-nums;
 }
 
-.liquid-glass .play-btn,
-.liquid-glass .launch-btn {
-    background-image: linear-gradient(155deg, rgba(255,255,255,0.54), rgba(255,255,255,0) 56%, rgba(0,56,40,0.12));
-    box-shadow: inset 1px 1px 1px rgba(255,255,255,0.65),
-                inset -1px -1px 1px rgba(255,255,255,0.25), 0 2px 7px rgba(0,8,24,0.26);
+.liquid-glass .transport {
+    padding: 2px 6px;
+    border-radius: 25px;
+    background-image: linear-gradient(165deg, rgba(255,255,255,0.14), rgba(235,240,255,0.05));
+    border: 1px solid;
+    border-color: rgba(255,255,255,0.28) rgba(255,255,255,0.14) rgba(255,255,255,0.10);
+    box-shadow: 0 3px 8px rgba(0,0,0,0.13);
+}
+.liquid-glass .transport .control-btn { margin: 0 5px; }
+.liquid-glass .skip-btn { -gtk-icon-size: 21px; }
+
+.liquid-glass .play-btn {
+    -gtk-icon-size: 22px;
+    color: @smp_fg;
+    border: 1px solid;
+    border-color: rgba(255,255,255,0.55) rgba(255,255,255,0.19) rgba(255,255,255,0.28);
+    background-color: rgba(255,255,255,0.18);
+    background-image: linear-gradient(150deg, rgba(255,255,255,0.25), rgba(255,255,255,0) 60%);
+    box-shadow: 0 3px 8px rgba(0,0,0,0.17);
 }
 
-.liquid-glass scale trough {
-    background-color: rgba(235,246,255,0.26);
-    box-shadow: inset 0 1px 1px rgba(0,8,24,0.28);
-}
+.liquid-glass .play-btn:hover { background-color: rgba(255,255,255,0.24); }
+.liquid-glass .play-btn:active { background-color: rgba(255,255,255,0.07); }
+
+.liquid-glass scale trough { background-color: rgba(255,255,255,0.24); }
+.liquid-glass scale highlight { background: @smp_fg_soft; }
 
 .liquid-glass .queue-panel {
-    border-top-color: rgba(235,246,255,0.20);
+    margin-top: 6px;
+    padding-top: 6px;
+    border-top-color: rgba(255,255,255,0.15);
+}
+
+.liquid-glass .queue-title {
+    font-size: 15px;
+    text-transform: none;
+    letter-spacing: -0.2px;
+    color: @smp_fg;
 }
 
 .liquid-glass .queue-current-row {
-    border-radius: 16px;
-    background-color: rgba(6,31,34,0.48);
-    box-shadow: inset 0 1px rgba(255,255,255,0.18);
+    border-radius: 14px;
+    border-color: rgba(255,255,255,0.16) rgba(255,255,255,0.06) rgba(255,255,255,0.04);
+    background-color: rgba(255,255,255,0.08);
+    margin-bottom: 2px;
 }
+
+.liquid-glass .queue-current-title,
+.liquid-glass .queue-item-title { font-size: 13px; }
+.liquid-glass .queue-current-title { color: @smp_fg; }
+.liquid-glass .queue-item-artist,
+.liquid-glass .queue-current-artist { color: @smp_fg_dim; font-size: 11.5px; }
+.liquid-glass .queue-num { min-width: 22px; }
+.liquid-glass .queue-playing-badge { background: none; padding: 0 5px 0 0; }

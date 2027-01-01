@@ -559,7 +559,18 @@ class SpotifyMiniWindow(Gtk.Window):
         # 1. Player Card (Vertical Box)
         self.player_card = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
         self.player_card.add_css_class("mini-player-card")
-        self.stack.add_named(self.player_card, "player")
+        # Blur only the artwork, never text or controls. Clip it at the card's corners.
+        surface = Gtk.Overlay()
+        surface.add_css_class("player-surface")
+        surface.set_overflow(Gtk.Overflow.HIDDEN)
+        self.glass_art = Gtk.Picture()
+        self.glass_art.add_css_class("glass-art")
+        self.glass_art.set_content_fit(Gtk.ContentFit.FILL)
+        self.glass_art.set_can_target(False)
+        surface.set_child(self.glass_art)
+        surface.add_overlay(self.player_card)
+        surface.set_measure_overlay(self.player_card, True)
+        self.stack.add_named(surface, "player")
 
         # Top Bar: Real Spotify Logo + Equalizer + Real Volume Slider on Left, Controls on Right
         top_bar = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL)
@@ -655,7 +666,6 @@ class SpotifyMiniWindow(Gtk.Window):
         self.theme_btn.add_css_class("icon-btn")
         self.theme_btn.connect("clicked", self._toggle_theme_picker)
         right_box.append(self.theme_btn)
-        self._update_theme_ui()
 
         # Queue Dropdown toggle button
         self.queue_btn = Gtk.Button.new_from_icon_name("view-list-symbolic")
@@ -708,7 +718,8 @@ class SpotifyMiniWindow(Gtk.Window):
         main_row.set_vexpand(True)
 
         # Cover Art Frame - centered vertically
-        self.cover_box = Gtk.Box()
+        self.cover_box = Gtk.Overlay()
+        self.cover_box.set_overflow(Gtk.Overflow.HIDDEN)
         self.cover_box.add_css_class("cover-art-box")
         self.cover_box.set_size_request(84, 84)
         self.cover_box.set_halign(Gtk.Align.START)
@@ -725,13 +736,11 @@ class SpotifyMiniWindow(Gtk.Window):
         self.cover_pic.set_can_shrink(True)
         self.cover_pic.set_content_fit(Gtk.ContentFit.COVER)
         self.cover_pic.add_css_class("cover-picture")
-        self.cover_pic.set_size_request(84, 84)
-        self.cover_pic.set_hexpand(False)
-        self.cover_pic.set_vexpand(False)
+        # Keep high-resolution textures out of GtkBox's natural width calculation.
+        self.cover_box.add_overlay(self.cover_pic)
+        self.cover_pic.bind_property("paintable", self.glass_art, "paintable", 0)
 
         # Loading veil + spinner shown over the cover while Spotify is moved to a queue entry
-        cover_overlay = Gtk.Overlay()
-        cover_overlay.set_child(self.cover_pic)
         self.cover_loading = Gtk.Box()
         self.cover_loading.add_css_class("cover-loading-veil")
         self.cover_loading.set_halign(Gtk.Align.FILL)
@@ -744,8 +753,7 @@ class SpotifyMiniWindow(Gtk.Window):
         self.cover_loading.append(self.cover_loading_spinner)
         self.cover_loading.set_visible(False)
         self.cover_loading.set_can_target(False)
-        cover_overlay.add_overlay(self.cover_loading)
-        self.cover_box.append(cover_overlay)
+        self.cover_box.add_overlay(self.cover_loading)
         main_row.append(self.cover_box)
 
         # Right Column - centered vertically
@@ -810,6 +818,7 @@ class SpotifyMiniWindow(Gtk.Window):
         # Prev
         self.prev_btn = Gtk.Button.new_from_icon_name("media-skip-backward-symbolic")
         self.prev_btn.add_css_class("control-btn")
+        self.prev_btn.add_css_class("skip-btn")
         self.prev_btn.set_tooltip_text(t("prev_track"))
         self.prev_btn.connect("clicked", self.on_user_prev_clicked)
         controls_box.append(self.prev_btn)
@@ -824,6 +833,7 @@ class SpotifyMiniWindow(Gtk.Window):
         # Next
         self.next_btn = Gtk.Button.new_from_icon_name("media-skip-forward-symbolic")
         self.next_btn.add_css_class("control-btn")
+        self.next_btn.add_css_class("skip-btn")
         self.next_btn.set_tooltip_text(t("next_track"))
         self.next_btn.connect("clicked", self.on_user_next_clicked)
         controls_box.append(self.next_btn)
@@ -936,6 +946,8 @@ class SpotifyMiniWindow(Gtk.Window):
         offline_box.append(self.off_version_btn)
 
         self.stack.add_named(offline_box, "offline")
+        self.queue_status_label = None
+        self._update_theme_ui()
 
     def _build_theme_picker(self):
         picker = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=2)
@@ -975,7 +987,11 @@ class SpotifyMiniWindow(Gtk.Window):
         self._update_theme_ui()
 
     def _update_theme_ui(self):
-        if self.theme_name == themes.THEME_GLASS:
+        glass = self.theme_name == themes.THEME_GLASS
+        self.glass_art.set_visible(glass)
+        if hasattr(self, "now_playing_heading"):
+            self.now_playing_heading.set_visible(not glass)
+        if glass:
             self.add_css_class("liquid-glass")
         else:
             self.remove_css_class("liquid-glass")
@@ -1932,11 +1948,13 @@ class SpotifyMiniWindow(Gtk.Window):
                 self.queue_list_box.append(row)
 
         # 2. Currently Playing Track - IN THE CENTER
-        sec_curr = Gtk.Label(label=t("now_playing"))
-        sec_curr.set_xalign(0.0)
-        sec_curr.add_css_class("queue-section-title")
-        sec_curr.set_margin_top(6)
-        self.queue_list_box.append(sec_curr)
+        # In Glass the highlighted row and its status already identify the track.
+        self.now_playing_heading = Gtk.Label(label=t("now_playing"))
+        self.now_playing_heading.set_xalign(0.0)
+        self.now_playing_heading.add_css_class("queue-section-title")
+        self.now_playing_heading.set_margin_top(6)
+        self.now_playing_heading.set_visible(self.theme_name != themes.THEME_GLASS)
+        self.queue_list_box.append(self.now_playing_heading)
 
         self.curr_row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=10)
         self.curr_row.add_css_class("queue-current-row")
@@ -1967,19 +1985,20 @@ class SpotifyMiniWindow(Gtk.Window):
         self.curr_row.append(info_box)
 
         status_box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
+        self.queue_status_label = None
         if getattr(self, "_loading", False):
             row_spinner = Gtk.Spinner()
             row_spinner.add_css_class("queue-loading-spinner")
             row_spinner.start()
             status_box.append(row_spinner)
         else:
-            eq_icon = Gtk.Image.new_from_icon_name("audio-speakers-symbolic")
-            eq_icon.add_css_class("queue-current-icon")
-            status_box.append(eq_icon)
-
-            badge = Gtk.Label(label=t("playing"))
-            badge.add_css_class("queue-playing-badge")
-            status_box.append(badge)
+            self.queue_status_icon = Gtk.Image()
+            self.queue_status_icon.add_css_class("queue-current-icon")
+            status_box.append(self.queue_status_icon)
+            self.queue_status_label = Gtk.Label()
+            self.queue_status_label.add_css_class("queue-playing-badge")
+            status_box.append(self.queue_status_label)
+            self._sync_queue_status()
 
         self.curr_row.append(status_box)
 
@@ -2657,7 +2676,7 @@ class SpotifyMiniWindow(Gtk.Window):
         self.theme_mgr.set_cover(self.mpris.local_art_path if has_art else None)
         if has_art:
             try:
-                pixbuf = GdkPixbuf.Pixbuf.new_from_file_at_scale(self.mpris.local_art_path, 84, 84, True)
+                pixbuf = GdkPixbuf.Pixbuf.new_from_file_at_scale(self.mpris.local_art_path, 256, 256, True)
                 paintable = Gdk.Texture.new_for_pixbuf(pixbuf)
                 self.cover_pic.set_paintable(paintable)
             except Exception:
@@ -2691,6 +2710,13 @@ class SpotifyMiniWindow(Gtk.Window):
             self.show_osd(4500)
         return False
 
+    def _sync_queue_status(self):
+        if self.queue_status_label is not None:
+            playing = self.play_btn.has_css_class("playing")
+            icon = "audio-speakers-symbolic" if playing else "media-playback-pause-symbolic"
+            self.queue_status_icon.set_from_icon_name(icon)
+            self.queue_status_label.set_text(t("playing" if playing else "paused"))
+
     def _apply_status(self, status):
         is_playing = (status == "Playing")
 
@@ -2707,6 +2733,7 @@ class SpotifyMiniWindow(Gtk.Window):
             if hasattr(self, "visualizer"):
                 self.visualizer.set_playing(False)
 
+        self._sync_queue_status()
         return False
 
 class SpotifyMiniApp(Adw.Application):

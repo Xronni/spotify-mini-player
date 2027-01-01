@@ -37,7 +37,7 @@
 * 👁️ **Intelligent OSD HUD Mode:** Pops up smoothly when tracks change or media keys are pressed, and fades out automatically after 3.5 seconds. Automatically hides when Spotify Desktop is in focus to avoid screen clutter.
 * 📌 **Always-on-Top Pinning:** Pin button keeps the player always visible above other windows.
 * 🌍 **Seamless Auto-Localization (i18n):** Automatically detects Spotify's active UI language (`ru`, `en`, `de`, `es`, `fr`) and auto-restarts instantly on language change.
-* 🎨 **Switchable Styles:** The palette button opens five styles: Light, Native (default), matte Black, From cover and **Liquid Glass**. From cover tints the entire card. Liquid Glass reflects the artwork in a translucent panel with luminous edges and floating playback controls. All styles keep the Spotify-green accent and your choice is saved.
+* 🎨 **Switchable Styles:** The palette button opens five styles: Light, Native (default), matte Black, From cover and **Liquid Glass**. From cover tints the entire card. Liquid Glass uses a softly blurred copy of the artwork behind larger cover art and floating playback controls. All styles keep the Spotify-green accent and your choice is saved.
 * 🫧 **Glassmorphism Aesthetic:** Dark frosted glass theme (`rgba(18, 18, 22, 0.85)`), animated audio visualizer bars, and smooth revealer animations.
 
 ---
@@ -111,7 +111,7 @@ sudo apt install -f  # automatically install dependencies if needed
 * 👁️ **Умный OSD HUD режим:** Плавное всплывание при переключении треков или паузе глобальными горячими клавишами. Автоскрытие через 3.5 секунды. Автоматически скрывается, когда развернуто основное окно Spotify.
 * 📌 **Закрепление поверх всех окон (Pin):** Фиксация мини-плеера на экране в любой удобной позиции.
 * 🌍 **Автоматическая локализация (i18n):** Распознавание языка интерфейса Spotify (`ru`, `en`, `de`, `es`, `fr`) с мгновенным автоперезапуском при смене языка в настройках Spotify.
-* 🎨 **Переключаемые стили:** Кнопка-палитра открывает пять стилей: «Светлый», «Нативный» (по умолчанию), матовый «Чёрный», «По обложке» и **«Жидкое стекло»**. Стиль «По обложке» тонирует всю карточку. В «Жидком стекле» цвета обложки отражаются в полупрозрачной панели со светлыми кромками и объёмными кнопками. Зелёный акцент Spotify сохраняется во всех стилях, выбор запоминается.
+* 🎨 **Переключаемые стили:** Кнопка-палитра открывает пять стилей: «Светлый», «Нативный» (по умолчанию), матовый «Чёрный», «По обложке» и **«Жидкое стекло»**. Стиль «По обложке» тонирует всю карточку. В «Жидком стекле» увеличенная обложка и полупрозрачные кнопки расположены на размытом фоне из той же обложки. Зелёный акцент Spotify сохраняется во всех стилях, выбор запоминается.
 * 🫧 **Стильный дизайн (Glassmorphism):** Полупрозрачное матовое стекло, тонкие границы, акцентная анимация частот и плавное раскрытие очереди.
 
 ---

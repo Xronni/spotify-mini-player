@@ -165,30 +165,23 @@ def cover_palette(colors):
 
 
 def glass_palette(colors):
-    """Two diffuse reflections over a cool, translucent graphite base."""
-    # Use icy blue and violet for monochrome artwork and while the cover is loading.
-    if not colors or colors[0][2] < 0.18:
-        colors = ((0.55, 0.5, 0.62), (0.68, 0.5, 0.54))
+    """Smoked glass. Don't invent a colour for monochrome artwork."""
+    def tint(color):
+        h, _, s = color
+        return _hls_color(h, 0.46, min(s, 0.46), 0.24)
 
-    def reflection(color, lightness, opacity):
-        hue, _, saturation = color
-        r, g, b, _ = _hls_color(hue, lightness, min(saturation, 0.72))
-        # Equal HLS lightness can make yellow or green much brighter than blue.
-        # Limit the glow behind the white labels, preserving the artwork hue.
-        luma = 0.2126 * r + 0.7152 * g + 0.0722 * b
-        scale = min(1.0, 105 / max(1, luma))
-        return (r * scale, g * scale, b * scale, opacity)
-
+    neutral = (0, 0, 0)
+    primary, secondary = colors or (neutral, neutral)
     return {
         **PALETTES[THEME_NATIVE],
-        "card_bg": reflection(colors[0], 0.48, 0.58),
-        "card_bg2": reflection(colors[1], 0.44, 0.55),
-        "card_border": (238, 248, 255, 0.34),
-        "fg_strong": (249, 251, 255, 1.0),
-        "fg_soft": (241, 246, 255, 1.0),
-        "fg_dim": (222, 231, 244, 1.0),
-        "fg_muted": (203, 215, 232, 1.0),
-        "icon": (229, 238, 250, 1.0),
+        "card_bg": tint(primary),
+        "card_bg2": tint(secondary),
+        "card_border": (255, 255, 255, 0.18),
+        "fg_strong": (250, 250, 250, 1.0),
+        "fg_soft": (248, 248, 248, 1.0),
+        "fg_dim": (230, 230, 232, 0.92),
+        "fg_muted": (213, 213, 218, 0.88),
+        "icon": (248, 248, 248, 0.85),
         "eq_paused": (190, 210, 235, 1.0),
         "veil": (16, 23, 36, 0.72),
     }
