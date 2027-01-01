@@ -23,6 +23,7 @@ import i18n
 from i18n import t
 import themes
 
+ICON_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "assets", "icons")
 SPOTIFY_LOGO_PATH = "/usr/share/spotify/icons/spotify-linux-128.png"
 CONFIG_DIR = os.path.expanduser("~/.config/spotify-mini-player")
 CONFIG_FILE = os.path.join(CONFIG_DIR, "config.json")
@@ -568,11 +569,36 @@ class SpotifyMiniWindow(Gtk.Window):
         self._set_button_icon(button, name)
         return button
 
+    def _build_version_button(self):
+        button = Gtk.Button()
+        button.add_css_class("version-link")
+        button.set_cursor_from_name("pointer")
+        description = f"GitHub: Xronni/spotify-mini-player (v{APP_VERSION})"
+        button.set_tooltip_text(description)
+        button.update_property([Gtk.AccessibleProperty.LABEL], [description])
+        button.connect("clicked", open_github_repo)
+
+        # Reserve the wider label in both styles so the toolbar never shifts.
+        content = Gtk.Stack()
+        content.set_halign(Gtk.Align.CENTER)
+        content.add_named(Gtk.Label(label=f"v{APP_VERSION} • GitHub"), "text")
+        # Official white project link mark: https://brand.github.com/foundations/logo
+        mark_path = os.path.join(ICON_DIR, "GitHub_Invertocat_White.svg")
+        if os.path.isfile(mark_path):
+            badge = Gtk.Box(spacing=8, halign=Gtk.Align.CENTER)
+            badge.add_css_class("github-badge")
+            mark = Gtk.Image.new_from_file(mark_path)
+            mark.set_pixel_size(16)
+            badge.append(mark)
+            badge.append(Gtk.Label(label=f"v{APP_VERSION}"))
+            content.add_named(badge, "glass")
+        button.set_child(content)
+        return button
+
     def _build_ui(self):
         self._icons = Gtk.IconTheme.get_for_display(self.get_display())
-        icon_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), "assets", "icons")
-        if icon_dir not in self._icons.get_search_path():
-            self._icons.add_search_path(icon_dir)
+        if ICON_DIR not in self._icons.get_search_path():
+            self._icons.add_search_path(ICON_DIR)
         self._button_icons = {}
         self._queue_icons = {}
 
@@ -658,14 +684,10 @@ class SpotifyMiniWindow(Gtk.Window):
         spacer1.set_valign(Gtk.Align.CENTER)
         top_bar.append(spacer1)
 
-        self.version_btn = Gtk.Button(label=f"v{APP_VERSION} • GitHub")
-        self.version_btn.add_css_class("version-link")
+        self.version_btn = self._build_version_button()
         self.version_btn.set_valign(Gtk.Align.CENTER)
         self.version_btn.set_margin_start(10)
         self.version_btn.set_margin_end(10)
-        self.version_btn.set_cursor_from_name("pointer")
-        self.version_btn.set_tooltip_text(f"GitHub: Xronni/spotify-mini-player (v{APP_VERSION})")
-        self.version_btn.connect("clicked", open_github_repo)
 
         # The theme picker swaps in for the version badge while it is open
         self.center_stack = Gtk.Stack()
@@ -974,12 +996,8 @@ class SpotifyMiniWindow(Gtk.Window):
         self.launch_btn.connect("clicked", self._launch_spotify)
         offline_box.append(self.launch_btn)
 
-        self.off_version_btn = Gtk.Button(label=f"v{APP_VERSION} • GitHub")
-        self.off_version_btn.add_css_class("version-link")
+        self.off_version_btn = self._build_version_button()
         self.off_version_btn.set_halign(Gtk.Align.CENTER)
-        self.off_version_btn.set_cursor_from_name("pointer")
-        self.off_version_btn.set_tooltip_text(f"GitHub: Xronni/spotify-mini-player (v{APP_VERSION})")
-        self.off_version_btn.connect("clicked", open_github_repo)
         offline_box.append(self.off_version_btn)
 
         self.stack.add_named(offline_box, "offline")
@@ -1030,6 +1048,10 @@ class SpotifyMiniWindow(Gtk.Window):
             self.add_css_class("liquid-glass")
         else:
             self.remove_css_class("liquid-glass")
+        for button in (self.version_btn, self.off_version_btn):
+            content = button.get_child()
+            use_mark = glass and content.get_child_by_name("glass") is not None
+            content.set_visible_child_name("glass" if use_mark else "text")
         for button, name in self._button_icons.items():
             button.set_icon_name(self._icon_name(name))
         for image, name in self._queue_icons.items():

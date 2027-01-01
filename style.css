@@ -674,6 +674,7 @@ button.swatch-glass {
 .liquid-glass .top-bar { margin-bottom: 1px; }
 .liquid-glass .audio-toolbar,
 .liquid-glass .player-toolbar,
+.liquid-glass button.version-link,
 .liquid-glass .theme-picker,
 .liquid-glass .transport {
     border-radius: 9999px;
@@ -683,7 +684,7 @@ button.swatch-glass {
     box-shadow: 0 2px 6px rgba(0,0,0,0.10);
 }
 
-.liquid-glass .audio-toolbar { padding: 1px 0 1px 8px; }
+.liquid-glass .audio-toolbar { padding: 2px 0 2px 8px; }
 .liquid-glass .spotify-logo { filter: grayscale(1) brightness(1.95); }
 .liquid-glass .eq-container { padding: 1px 0; }
 .liquid-glass .eq-bar { margin: 0; }
@@ -691,6 +692,13 @@ button.swatch-glass {
 .liquid-glass scale.vol-scale { min-width: 72px; }
 .liquid-glass scale trough { background-color: rgba(255,255,255,0.24); }
 .liquid-glass scale highlight { background: @smp_fg_soft; }
+
+.liquid-glass button.version-link { min-height: 28px; }
+.liquid-glass button.version-link .github-badge label {
+    font-size: 12px;
+    font-weight: 600;
+    color: @smp_fg_soft;
+}
 
 .liquid-glass .action-group { padding: 2px; }
 .liquid-glass .window-actions {
@@ -708,16 +716,21 @@ button.swatch-glass {
     transition: background-color 150ms ease, color 150ms ease;
 }
 
-/* The only bright fill is the primary action, not the current mode. */
-.liquid-glass .transport { padding: 2px 0; }
+/* Concentric ends: 24px capsule radius = 21px button + 2px padding + 1px rim. */
+.liquid-glass .transport { padding: 2px; }
 .liquid-glass .transport .control-btn {
     -gtk-icon-size: 20px;
     min-height: 34px;
     min-width: 34px;
-    margin: 0 6px;
+    margin: 0;
     color: @smp_fg_dim;
 }
-.liquid-glass .transport .skip-btn { -gtk-icon-size: 24px; color: white; }
+.liquid-glass .transport .skip-btn {
+    /* Add to the box's 6px spacing only between buttons, never at the ends. */
+    margin: 0 11px;
+    -gtk-icon-size: 24px;
+    color: white;
+}
 .liquid-glass .play-btn { -gtk-icon-size: 23px; border-color: transparent; }
 .liquid-glass .play-btn,
 .liquid-glass .launch-btn {

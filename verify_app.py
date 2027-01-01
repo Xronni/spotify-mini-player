@@ -174,6 +174,9 @@ def test_themes():
         for path in symbols:
             GdkPixbuf.Pixbuf.new_from_file_at_scale(str(path), 24, 24, True)
         report("Liquid Glass control icons", len(symbols) >= 20, f"{len(symbols)} SVGs loaded")
+        mark = Path(APP_DIR) / "assets/icons/GitHub_Invertocat_White.svg"
+        badge = GdkPixbuf.Pixbuf.new_from_file_at_scale(str(mark), 16, 16, True)
+        report("GitHub project link icon", badge.get_width() == 16)
     except Exception as e:
         report("Visual Themes", False, str(e))
 
