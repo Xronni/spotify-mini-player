@@ -76,7 +76,7 @@ chmod 755 "$DEB_ROOT/DEBIAN/postrm"
 # Copy application files
 cp "$SCRIPT_DIR"/*.py "$DEB_ROOT/usr/share/$APP_NAME/"
 cp "$SCRIPT_DIR/style.css" "$DEB_ROOT/usr/share/$APP_NAME/"
-cp "$SCRIPT_DIR/assets/icon.png" "$DEB_ROOT/usr/share/$APP_NAME/assets/"
+cp -R "$SCRIPT_DIR/assets/icons" "$SCRIPT_DIR/assets/icon.png" "$DEB_ROOT/usr/share/$APP_NAME/assets/"
 cp "$SCRIPT_DIR/assets/icon.png" "$DEB_ROOT/usr/share/icons/hicolor/128x128/apps/$APP_NAME.png"
 cp "$SCRIPT_DIR/assets/icon.png" "$DEB_ROOT/usr/share/pixmaps/$APP_NAME.png"
 
@@ -130,7 +130,7 @@ cp "$SCRIPT_DIR/uninstall.sh" "$TAR_DIR/"
 cp "$SCRIPT_DIR/test.sh" "$TAR_DIR/"
 cp "$SCRIPT_DIR/README.md" "$TAR_DIR/"
 cp "$SCRIPT_DIR/LICENSE" "$TAR_DIR/"
-cp "$SCRIPT_DIR/assets/icon.png" "$TAR_DIR/assets/"
+cp -R "$SCRIPT_DIR/assets/icons" "$SCRIPT_DIR/assets/icon.png" "$TAR_DIR/assets/"
 
 chmod +x "$TAR_DIR"/*.sh "$TAR_DIR/main.py"
 

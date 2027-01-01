@@ -142,7 +142,8 @@ def test_themes():
     section("5. Visual Themes")
 
     try:
-        from gi.repository import Gtk
+        from pathlib import Path
+        from gi.repository import Gtk, GdkPixbuf
         from i18n import MESSAGES
         import themes
 
@@ -163,6 +164,13 @@ def test_themes():
         provider.connect("parsing-error", lambda _, section, error: errors.append(str(error)))
         provider.load_from_path(os.path.join(APP_DIR, "style.css"))
         report("GTK stylesheet parsing", not errors, "; ".join(errors))
+
+        # Validate the packaged files, not a fallback from the desktop's icon theme.
+        actions = Path(APP_DIR) / "assets/icons/hicolor/scalable/actions"
+        symbols = list(actions.glob("smp-*-symbolic.svg"))
+        for path in symbols:
+            GdkPixbuf.Pixbuf.new_from_file_at_scale(str(path), 24, 24, True)
+        report("Liquid Glass control icons", len(symbols) >= 20, f"{len(symbols)} SVGs loaded")
     except Exception as e:
         report("Visual Themes", False, str(e))
 

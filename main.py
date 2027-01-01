@@ -548,7 +548,34 @@ class SpotifyMiniWindow(Gtk.Window):
         except Exception as e:
             print(f"Failed to save config: {e}")
 
+    def _icon_name(self, name):
+        # Never shadow desktop icons: our bundled names are local to Liquid Glass.
+        if self.theme_name == themes.THEME_GLASS and self._icons.has_icon(f"smp-{name}"):
+            return f"smp-{name}"
+        if name == "external-link-symbolic" and not self._icons.has_icon(name):
+            if self._icons.has_icon("adw-external-link-symbolic"):
+                return "adw-external-link-symbolic"
+            return "window-new-symbolic"
+        return name
+
+    def _set_button_icon(self, button, name):
+        # Keep the logical name, including the live playback/volume/repeat state.
+        self._button_icons[button] = name
+        button.set_icon_name(self._icon_name(name))
+
+    def _icon_button(self, name):
+        button = Gtk.Button()
+        self._set_button_icon(button, name)
+        return button
+
     def _build_ui(self):
+        self._icons = Gtk.IconTheme.get_for_display(self.get_display())
+        icon_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), "assets", "icons")
+        if icon_dir not in self._icons.get_search_path():
+            self._icons.add_search_path(icon_dir)
+        self._button_icons = {}
+        self._queue_icons = {}
+
         self.handle = Gtk.WindowHandle()
         self.set_child(self.handle)
 
@@ -597,7 +624,7 @@ class SpotifyMiniWindow(Gtk.Window):
         vol_box.add_css_class("vol-box")
         vol_box.set_valign(Gtk.Align.CENTER)
 
-        self.vol_btn = Gtk.Button.new_from_icon_name("audio-volume-high-symbolic")
+        self.vol_btn = self._icon_button("audio-volume-high-symbolic")
         self.vol_btn.add_css_class("vol-btn")
         self.vol_btn.set_tooltip_text(t("mute_unmute"))
         self.vol_btn.connect("clicked", self._toggle_mute)
@@ -657,25 +684,30 @@ class SpotifyMiniWindow(Gtk.Window):
         spacer2.set_valign(Gtk.Align.CENTER)
         top_bar.append(spacer2)
 
-        # Right Action Buttons (Queue, Pin, Raise, Close)
+        # Preserve the same spacing when the two Glass groups are transparent.
         right_box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=4)
         right_box.set_valign(Gtk.Align.CENTER)
+        player_actions = Gtk.Box(spacing=4)
+        window_actions = Gtk.Box(spacing=4)
+        for group in (player_actions, window_actions):
+            group.add_css_class("action-group")
+            right_box.append(group)
 
         # Theme (style) picker toggle
-        self.theme_btn = Gtk.Button.new_from_icon_name("preferences-desktop-appearance-symbolic")
+        self.theme_btn = self._icon_button("preferences-desktop-appearance-symbolic")
         self.theme_btn.add_css_class("icon-btn")
         self.theme_btn.connect("clicked", self._toggle_theme_picker)
-        right_box.append(self.theme_btn)
+        player_actions.append(self.theme_btn)
 
         # Queue Dropdown toggle button
-        self.queue_btn = Gtk.Button.new_from_icon_name("view-list-symbolic")
+        self.queue_btn = self._icon_button("view-list-symbolic")
         self.queue_btn.add_css_class("icon-btn")
         self.queue_btn.set_tooltip_text(t("queue_tooltip"))
         self.queue_btn.connect("clicked", self._toggle_queue)
-        right_box.append(self.queue_btn)
+        player_actions.append(self.queue_btn)
 
         # Pin button
-        self.pin_btn = Gtk.Button.new_from_icon_name("view-pin-symbolic")
+        self.pin_btn = self._icon_button("view-pin-symbolic")
         self.pin_btn.add_css_class("icon-btn")
         if self.is_pinned:
             self.pin_btn.add_css_class("pinned-active")
@@ -683,31 +715,29 @@ class SpotifyMiniWindow(Gtk.Window):
         else:
             self.pin_btn.set_tooltip_text(t("pin_off"))
         self.pin_btn.connect("clicked", self._toggle_pin)
-        right_box.append(self.pin_btn)
+        player_actions.append(self.pin_btn)
 
         # Raise Spotify
-        icons = Gtk.IconTheme.get_for_display(self.get_display())
-        link_icon = next((name for name in ("external-link-symbolic", "adw-external-link-symbolic")
-                          if icons.has_icon(name)), "window-new-symbolic")
-        self.raise_btn = Gtk.Button.new_from_icon_name(link_icon)
+        self.raise_btn = self._icon_button("external-link-symbolic")
         self.raise_btn.add_css_class("icon-btn")
         self.raise_btn.set_tooltip_text(t("open_spotify"))
         self.raise_btn.connect("clicked", lambda b: self.mpris.raise_spotify())
-        right_box.append(self.raise_btn)
+        player_actions.append(self.raise_btn)
 
         # Minimize button
-        self.min_btn = Gtk.Button.new_from_icon_name("window-minimize-symbolic")
+        self.min_btn = self._icon_button("window-minimize-symbolic")
         self.min_btn.add_css_class("icon-btn")
         self.min_btn.set_tooltip_text(t("minimize_player"))
         self.min_btn.connect("clicked", lambda b: self._on_minimize_clicked())
-        right_box.append(self.min_btn)
+        window_actions.append(self.min_btn)
 
         # Close button
-        self.close_btn = Gtk.Button.new_from_icon_name("window-close-symbolic")
+        self.close_btn = self._icon_button("window-close-symbolic")
         self.close_btn.add_css_class("icon-btn")
+        self.close_btn.add_css_class("close-player")
         self.close_btn.set_tooltip_text(t("close_player"))
         self.close_btn.connect("clicked", lambda b: self._on_close_clicked())
-        right_box.append(self.close_btn)
+        window_actions.append(self.close_btn)
 
         top_bar.append(right_box)
         self.player_card.append(top_bar)
@@ -808,14 +838,14 @@ class SpotifyMiniWindow(Gtk.Window):
         controls_box.set_margin_top(2)
 
         # Shuffle
-        self.shuffle_btn = Gtk.Button.new_from_icon_name("media-playlist-shuffle-symbolic")
+        self.shuffle_btn = self._icon_button("media-playlist-shuffle-symbolic")
         self.shuffle_btn.add_css_class("control-btn")
         self.shuffle_btn.set_tooltip_text(t("shuffle_disabled"))
         self.shuffle_btn.connect("clicked", self._on_shuffle_clicked)
         controls_box.append(self.shuffle_btn)
 
         # Prev
-        self.prev_btn = Gtk.Button.new_from_icon_name("media-skip-backward-symbolic")
+        self.prev_btn = self._icon_button("media-skip-backward-symbolic")
         self.prev_btn.add_css_class("control-btn")
         self.prev_btn.add_css_class("skip-btn")
         self.prev_btn.set_tooltip_text(t("prev_track"))
@@ -823,14 +853,14 @@ class SpotifyMiniWindow(Gtk.Window):
         controls_box.append(self.prev_btn)
 
         # Play / Pause
-        self.play_btn = Gtk.Button.new_from_icon_name("media-playback-start-symbolic")
+        self.play_btn = self._icon_button("media-playback-start-symbolic")
         self.play_btn.add_css_class("play-btn")
         self.play_btn.set_tooltip_text(t("play_pause"))
         self.play_btn.connect("clicked", lambda b: self.mpris.play_pause())
         controls_box.append(self.play_btn)
 
         # Next
-        self.next_btn = Gtk.Button.new_from_icon_name("media-skip-forward-symbolic")
+        self.next_btn = self._icon_button("media-skip-forward-symbolic")
         self.next_btn.add_css_class("control-btn")
         self.next_btn.add_css_class("skip-btn")
         self.next_btn.set_tooltip_text(t("next_track"))
@@ -838,7 +868,7 @@ class SpotifyMiniWindow(Gtk.Window):
         controls_box.append(self.next_btn)
 
         # Repeat (3 modes)
-        self.repeat_btn = Gtk.Button.new_from_icon_name("media-playlist-repeat-symbolic")
+        self.repeat_btn = self._icon_button("media-playlist-repeat-symbolic")
         self.repeat_btn.add_css_class("control-btn")
         self.repeat_btn.set_tooltip_text(t("repeat_none"))
         self.repeat_btn.connect("clicked", self._on_repeat_clicked)
@@ -877,18 +907,23 @@ class SpotifyMiniWindow(Gtk.Window):
         self.queue_spinner.set_visible(False)
         q_header.append(self.queue_spinner)
 
+        queue_actions = Gtk.Box(spacing=6)
+        queue_actions.add_css_class("action-group")
+        queue_actions.add_css_class("queue-actions")
+        q_header.append(queue_actions)
+
         # Manual queue refresh button
-        self.q_refresh_btn = Gtk.Button.new_from_icon_name("view-refresh-symbolic")
+        self.q_refresh_btn = self._icon_button("view-refresh-symbolic")
         self.q_refresh_btn.add_css_class("icon-btn")
         self.q_refresh_btn.set_tooltip_text(t("refresh_queue"))
         self.q_refresh_btn.connect("clicked", self._on_user_refresh_queue_clicked)
-        q_header.append(self.q_refresh_btn)
+        queue_actions.append(self.q_refresh_btn)
 
-        self.q_close_btn = Gtk.Button.new_from_icon_name("pan-up-symbolic")
+        self.q_close_btn = self._icon_button("pan-up-symbolic")
         self.q_close_btn.add_css_class("icon-btn")
         self.q_close_btn.set_tooltip_text(t("collapse_queue"))
         self.q_close_btn.connect("clicked", lambda b: self._toggle_queue(None))
-        q_header.append(self.q_close_btn)
+        queue_actions.append(self.q_close_btn)
 
         queue_panel.append(q_header)
 
@@ -992,6 +1027,11 @@ class SpotifyMiniWindow(Gtk.Window):
             self.add_css_class("liquid-glass")
         else:
             self.remove_css_class("liquid-glass")
+        for button, name in self._button_icons.items():
+            button.set_icon_name(self._icon_name(name))
+        for image, name in self._queue_icons.items():
+            image.set_from_icon_name(self._icon_name(name))
+        self._sync_queue_status()
         if hasattr(self, "theme_btn"):
             self.theme_btn.set_tooltip_text(t("theme_tooltip", name=t(f"theme_{self.theme_name}")))
         for name, sw in getattr(self, "theme_swatches", {}).items():
@@ -1061,7 +1101,7 @@ class SpotifyMiniWindow(Gtk.Window):
             icon = "audio-volume-medium-symbolic"
         else:
             icon = "audio-volume-high-symbolic"
-        self.vol_btn.set_icon_name(icon)
+        self._set_button_icon(self.vol_btn, icon)
         vol_str = t("volume", vol=int(round(vol * 100)))
         self.vol_btn.set_tooltip_text(vol_str)
         self.vol_scale.set_tooltip_text(vol_str)
@@ -1825,6 +1865,11 @@ class SpotifyMiniWindow(Gtk.Window):
         self._do_rebuild_queue_ui(order_changed=oc)
         return False
 
+    def _queue_icon(self, name):
+        image = Gtk.Image.new_from_icon_name(self._icon_name(name))
+        self._queue_icons[image] = name
+        return image
+
     def _do_rebuild_queue_ui(self, order_changed=False):
         """Actual queue rebuild logic — always called via idle_add after spinner is shown."""
         vadj = self.queue_scroll.get_vadjustment() if hasattr(self, "queue_scroll") and self.queue_scroll else None
@@ -1838,6 +1883,7 @@ class SpotifyMiniWindow(Gtk.Window):
             self.queue_list_box.remove(child)
 
         self.curr_row = None
+        self._queue_icons.clear()
         self._queue_rows = {}  # uri -> (row, hint icon), used to animate a picked entry
         is_loop = getattr(self.mpris, "loop_status", "Playlist") != "None"
         past_tracks = self.queue_mgr.get_past_tracks(limit=40, loop=is_loop)
@@ -1931,7 +1977,7 @@ class SpotifyMiniWindow(Gtk.Window):
 
                 row.append(info_box)
 
-                h_icon = Gtk.Image.new_from_icon_name("media-playlist-repeat-symbolic")
+                h_icon = self._queue_icon("media-playlist-repeat-symbolic")
                 h_icon.add_css_class("queue-history-icon")
                 h_icon.set_tooltip_text(t("play_again"))
                 row.append(h_icon)
@@ -2045,7 +2091,7 @@ class SpotifyMiniWindow(Gtk.Window):
 
                 row.append(info_box)
 
-                play_hint = Gtk.Image.new_from_icon_name("media-playback-start-symbolic")
+                play_hint = self._queue_icon("media-playback-start-symbolic")
                 play_hint.add_css_class("queue-play-hint")
                 play_hint.set_tooltip_text(t("play_pause"))
                 row.append(play_hint)
@@ -2261,15 +2307,15 @@ class SpotifyMiniWindow(Gtk.Window):
         # 2. Repeat state (3 modes: None, Playlist, Track)
         loop = getattr(self.mpris, "loop_status", "None")
         if loop == "Track":
-            self.repeat_btn.set_icon_name("media-playlist-repeat-song-symbolic")
+            self._set_button_icon(self.repeat_btn, "media-playlist-repeat-song-symbolic")
             self.repeat_btn.add_css_class("active-control")
             self.repeat_btn.set_tooltip_text(t("repeat_track"))
         elif loop == "Playlist":
-            self.repeat_btn.set_icon_name("media-playlist-repeat-symbolic")
+            self._set_button_icon(self.repeat_btn, "media-playlist-repeat-symbolic")
             self.repeat_btn.add_css_class("active-control")
             self.repeat_btn.set_tooltip_text(t("repeat_playlist"))
         else:
-            self.repeat_btn.set_icon_name("media-playlist-repeat-symbolic")
+            self._set_button_icon(self.repeat_btn, "media-playlist-repeat-symbolic")
             self.repeat_btn.remove_css_class("active-control")
             self.repeat_btn.set_tooltip_text(t("repeat_none"))
 
@@ -2703,20 +2749,20 @@ class SpotifyMiniWindow(Gtk.Window):
         if self.queue_status_label is not None:
             playing = self.play_btn.has_css_class("playing")
             icon = "audio-speakers-symbolic" if playing else "media-playback-pause-symbolic"
-            self.queue_status_icon.set_from_icon_name(icon)
+            self.queue_status_icon.set_from_icon_name(self._icon_name(icon))
             self.queue_status_label.set_text(t("playing" if playing else "paused"))
 
     def _apply_status(self, status):
         is_playing = (status == "Playing")
 
         if is_playing:
-            self.play_btn.set_icon_name("media-playback-pause-symbolic")
+            self._set_button_icon(self.play_btn, "media-playback-pause-symbolic")
             self.play_btn.set_tooltip_text(t("pause"))
             self.play_btn.add_css_class("playing")
             if hasattr(self, "visualizer"):
                 self.visualizer.set_playing(True)
         else:
-            self.play_btn.set_icon_name("media-playback-start-symbolic")
+            self._set_button_icon(self.play_btn, "media-playback-start-symbolic")
             self.play_btn.set_tooltip_text(t("play"))
             self.play_btn.remove_css_class("playing")
             if hasattr(self, "visualizer"):

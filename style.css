@@ -669,14 +669,97 @@ button.swatch-glass {
 
 .liquid-glass .mini-player-card { background-color: rgba(14,14,18,0.20); }
 
-.liquid-glass .play-btn {
-    color: @smp_fg;
+/* Keep the toolbar within the same 35px row as the system controls. */
+.liquid-glass .top-bar { margin-bottom: 1px; }
+.liquid-glass scale trough { background-color: rgba(255,255,255,0.24); }
+.liquid-glass scale highlight { background: @smp_fg_soft; }
+
+.liquid-glass .play-btn,
+.liquid-glass .launch-btn {
+    color: white;
+    border: 1px solid;
     border-color: rgba(255,255,255,0.55) rgba(255,255,255,0.19) rgba(255,255,255,0.28);
     background-color: rgba(255,255,255,0.18);
     background-image: linear-gradient(150deg, rgba(255,255,255,0.25), rgba(255,255,255,0) 60%);
+    box-shadow: 0 3px 8px rgba(0,0,0,0.17);
 }
 
-.liquid-glass .play-btn:hover { background-color: rgba(255,255,255,0.24); }
-.liquid-glass .play-btn:active { background-color: rgba(255,255,255,0.07); }
-.liquid-glass scale trough { background-color: rgba(255,255,255,0.24); }
-.liquid-glass scale highlight { background: @smp_fg_soft; }
+.liquid-glass .play-btn:hover,
+.liquid-glass .launch-btn:hover { background-color: rgba(255,255,255,0.30); }
+.liquid-glass .play-btn:active,
+.liquid-glass .launch-btn:active { background-color: rgba(255,255,255,0.06); }
+
+/* Compact toolbars share the transport's glass, but not its primary button. */
+.liquid-glass .action-group,
+.liquid-glass .vol-box,
+.liquid-glass .theme-picker {
+    border-radius: 9999px;
+    background-image: linear-gradient(165deg, rgba(255,255,255,0.14), rgba(235,240,255,0.05));
+    border: 1px solid;
+    border-color: rgba(255,255,255,0.29) rgba(255,255,255,0.14) rgba(255,255,255,0.10);
+    box-shadow: 0 2px 6px rgba(0,0,0,0.12);
+}
+
+.liquid-glass .action-group { padding: 2px; }
+.liquid-glass .vol-box { padding: 2px 6px; }
+.liquid-glass .queue-actions { padding: 1px 2px; }
+.liquid-glass .queue-actions .icon-btn { min-width: 22px; min-height: 22px; }
+.liquid-glass .icon-btn {
+    padding: 2px;
+    -gtk-icon-size: 17px;
+    color: @smp_fg_soft;
+}
+
+.liquid-glass .transport .control-btn {
+    -gtk-icon-size: 20px;
+    min-height: 34px;
+    min-width: 34px;
+    margin: 0 2px;
+}
+.liquid-glass .transport .skip-btn { -gtk-icon-size: 23px; }
+.liquid-glass .vol-btn {
+    -gtk-icon-size: 17px;
+    color: @smp_fg_soft;
+    transition: background-color 150ms ease, color 150ms ease;
+}
+.liquid-glass .play-btn { -gtk-icon-size: 23px; }
+
+.liquid-glass .icon-btn:hover,
+.liquid-glass .vol-btn:hover,
+.liquid-glass .control-btn:hover {
+    color: white;
+    background-color: rgba(255,255,255,0.16);
+}
+
+.liquid-glass .icon-btn.picker-active,
+.liquid-glass .icon-btn.queue-active,
+.liquid-glass .icon-btn.pinned-active,
+.liquid-glass .control-btn.active-control {
+    color: #202125;
+    background-color: rgba(252,253,255,0.80);
+    background-image: linear-gradient(155deg, rgba(255,255,255,0.77), rgba(255,255,255,0));
+    box-shadow: 0 1px 4px rgba(0,0,0,0.15);
+}
+
+.liquid-glass .icon-btn.picker-active:hover,
+.liquid-glass .icon-btn.queue-active:hover,
+.liquid-glass .icon-btn.pinned-active:hover,
+.liquid-glass .control-btn.active-control:hover {
+    background-color: white;
+}
+
+.liquid-glass .icon-btn:active,
+.liquid-glass .control-btn:active,
+.liquid-glass .vol-btn:active,
+.liquid-glass button.version-link:active {
+    background-color: rgba(0,0,0,0.23);
+}
+
+.liquid-glass button.image-button:active image {
+    -gtk-icon-transform: scale(0.90);
+}
+
+.liquid-glass .close-player:hover { background-color: #e74b43; }
+.liquid-glass .close-player:active { background-color: #bc302c; }
+.liquid-glass button.theme-swatch.selected { border-color: white; }
+.liquid-glass button.theme-swatch:active { opacity: 0.72; }
