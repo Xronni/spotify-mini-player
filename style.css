@@ -182,6 +182,7 @@ button.image-button:active image { -gtk-icon-transform: scale(0.90); }
 .close-player:active { background-color: #bc302c; }
 
 /* The live equalizer reads its theme colour from the toolbar slot. */
+.app-logo { color: #66d16c; }
 .eq-container { color: @smp_accent; }
 .eq-container.paused { color: alpha(@smp_eq_paused, 0.4); }
 
@@ -556,7 +557,7 @@ scale.seek-bar:hover slider {
     background-position: left top;
     background-repeat: no-repeat;
 }
-.liquid-glass .app-logo { filter: brightness(0) invert(1); }
+.liquid-glass .app-logo { color: white; }
 .liquid-glass scale trough { background-color: rgba(255,255,255,0.24); }
 .liquid-glass scale highlight { background: @smp_fg_soft; }
 .liquid-glass .queue-current-num,

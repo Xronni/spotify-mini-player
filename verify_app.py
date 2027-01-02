@@ -187,6 +187,12 @@ def test_themes():
         for path in symbols:
             GdkPixbuf.Pixbuf.new_from_file_at_scale(str(path), 24, 24, True)
         report("Shared player icons", len(symbols) >= 20, f"{len(symbols)} SVGs loaded")
+        # Check the toolbar at its actual size: no partially filled gaps between bars.
+        wave = GdkPixbuf.Pixbuf.new_from_file_at_scale(str(actions / "smp-wave-symbolic.svg"), 18, 18, True)
+        center = 9 * wave.get_rowstride()
+        alpha = wave.get_pixels()[center + 3:center + 18 * 4:4]
+        report("Five separate Wave bars at 18px", icons.has_icon("smp-wave-symbolic")
+               and alpha == b"\xff\xff\x00\x00" * 4 + b"\xff\xff")
         for colour in ("Black", "White"):
             mark = Path(APP_DIR) / f"assets/icons/GitHub_Invertocat_{colour}.svg"
             badge = GdkPixbuf.Pixbuf.new_from_file_at_scale(str(mark), 16, 16, True)

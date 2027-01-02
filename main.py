@@ -25,11 +25,10 @@ from i18n import t
 import themes
 
 ICON_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "assets", "icons")
-APP_LOGO_PATH = os.path.join(os.path.dirname(ICON_DIR), "icon.png")
 CONFIG_DIR = os.path.expanduser("~/.config/spotify-mini-player")
 CONFIG_FILE = os.path.join(CONFIG_DIR, "config.json")
 
-APP_VERSION = "1.3.3"
+APP_VERSION = "1.3.4"
 GITHUB_REPO_URL = "https://github.com/Xronni/spotify-mini-player"
 
 DEBUG_LOG_PATH = os.path.expanduser("~/.cache/spotify-mini-player/debug.log")
@@ -668,7 +667,7 @@ class SpotifyMiniWindow(Gtk.Window):
         left_box.set_valign(Gtk.Align.CENTER)
         left_box.add_css_class("audio-toolbar")
 
-        logo_pic = Gtk.Image.new_from_file(APP_LOGO_PATH)
+        logo_pic = Gtk.Image.new_from_icon_name("smp-wave-symbolic")
         logo_pic.add_css_class("app-logo")
         logo_pic.set_pixel_size(18)
         logo_pic.set_can_target(False)
