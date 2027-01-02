@@ -29,7 +29,7 @@ APP_LOGO_PATH = os.path.join(os.path.dirname(ICON_DIR), "icon.png")
 CONFIG_DIR = os.path.expanduser("~/.config/spotify-mini-player")
 CONFIG_FILE = os.path.join(CONFIG_DIR, "config.json")
 
-APP_VERSION = "1.3.2"
+APP_VERSION = "1.3.3"
 GITHUB_REPO_URL = "https://github.com/Xronni/spotify-mini-player"
 
 DEBUG_LOG_PATH = os.path.expanduser("~/.cache/spotify-mini-player/debug.log")

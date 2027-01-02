@@ -1,7 +1,7 @@
 # 🎵 Spotify Mini Player — Modern GTK4 / Libadwaita HUD
 
 <p align="center">
-  <img src="assets/icon.png" width="128" height="128" alt="Spotify Mini Player — five green equalizer bars">
+  <img src="assets/icon.png" width="128" height="128" alt="Spotify Mini Player — green Wave logo">
 </p>
 
 <p align="center">
@@ -51,14 +51,14 @@
   ```
 
 #### Option A: Install Debian / Ubuntu Package (.deb) — Recommended
-Use a local build (`./build_release.sh`, then `cd dist`) or download a [published package](https://github.com/Xronni/spotify-mini-player/releases/latest). For version 1.3.2:
+Use a local build (`./build_release.sh`, then `cd dist`) or download a [published package](https://github.com/Xronni/spotify-mini-player/releases/latest). For version 1.3.3:
 ```bash
-sudo dpkg -i spotify-mini-player_1.3.2_all.deb
+sudo dpkg -i spotify-mini-player_1.3.3_all.deb
 sudo apt install -f  # automatically install dependencies if needed
 ```
 
 #### Option B: Standalone Archive or Git Clone
-1. Clone the repository or download `spotify-mini-player-v1.3.2-linux-x86_64.tar.gz`:
+1. Clone the repository or download `spotify-mini-player-v1.3.3-linux-x86_64.tar.gz`:
    ```bash
    git clone https://github.com/Xronni/spotify-mini-player.git
    cd spotify-mini-player
@@ -125,14 +125,14 @@ sudo apt install -f  # automatically install dependencies if needed
   ```
 
 #### Вариант А: Установка пакета Debian / Ubuntu (.deb) — Рекомендуется
-Соберите пакет локально (`./build_release.sh`, затем `cd dist`) или скачайте [опубликованный пакет](https://github.com/Xronni/spotify-mini-player/releases/latest). Для версии 1.3.2:
+Соберите пакет локально (`./build_release.sh`, затем `cd dist`) или скачайте [опубликованный пакет](https://github.com/Xronni/spotify-mini-player/releases/latest). Для версии 1.3.3:
 ```bash
-sudo dpkg -i spotify-mini-player_1.3.2_all.deb
+sudo dpkg -i spotify-mini-player_1.3.3_all.deb
 sudo apt install -f  # автоматическая установка зависимостей при необходимости
 ```
 
 #### Вариант Б: Портативный запуск или сборка из Git
-1. Клонируйте репозиторий или скачайте архив `spotify-mini-player-v1.3.2-linux-x86_64.tar.gz`:
+1. Клонируйте репозиторий или скачайте архив `spotify-mini-player-v1.3.3-linux-x86_64.tar.gz`:
    ```bash
    git clone https://github.com/Xronni/spotify-mini-player.git
    cd spotify-mini-player
